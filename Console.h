@@ -42,6 +42,7 @@
  #include <unistd.h>
  #include <termios.h>
  #include <fcntl.h>
+ #include <csignal>
  #include <cstdlib>
  #endif
 
@@ -50,27 +51,44 @@
  static struct termios orig_termios;
  static bool terminal_initialized = false;
 
- // Restore terminal to original settings
+ // Restore terminal to original settings (also safe to call from a signal handler)
  inline void restore_terminal() {
      if (terminal_initialized) {
-         tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
          terminal_initialized = false;
+         tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
+         // show the cursor again and reset colors (hideCursor/set_color changed them)
+         static const char reset[] = "\033[?25h\033[0m";
+         ssize_t ignored = write(STDOUT_FILENO, reset, sizeof(reset) - 1);
+         (void)ignored;
      }
  }
 
- // Set terminal to raw mode (no echo, no line buffering)
+ // Ctrl+C / kill / closing the terminal: put the terminal back, then leave.
+ inline void terminal_signal_handler(int sig) {
+     restore_terminal();
+     _exit(128 + sig);
+ }
+
+ // Set terminal to raw mode (no echo, no line buffering).
+ // Reads are made non-blocking with VMIN=0/VTIME=0 and NOT with O_NONBLOCK on stdin:
+ // O_NONBLOCK lives on the open file description, which stdout shares with stdin in a
+ // terminal. It made stdout non-blocking too, so big redraws were silently cut off
+ // ("freezing"/garbled screen) and the flag stayed set after the program ended.
  inline void init_terminal() {
-     if (!terminal_initialized) {
+     if (!terminal_initialized && isatty(STDIN_FILENO)) {
          struct termios new_termios;
 
          tcgetattr(STDIN_FILENO, &orig_termios);
          atexit(restore_terminal);
+         signal(SIGINT, terminal_signal_handler);
+         signal(SIGTERM, terminal_signal_handler);
+         signal(SIGHUP, terminal_signal_handler);
 
          new_termios = orig_termios;
          new_termios.c_lflag &= ~(ICANON | ECHO);
+         new_termios.c_cc[VMIN] = 0;    // read() returns at once ...
+         new_termios.c_cc[VTIME] = 0;   // ... with 0 bytes if no key is waiting
          tcsetattr(STDIN_FILENO, TCSANOW, &new_termios);
-
-         fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL, 0) | O_NONBLOCK);
          terminal_initialized = true;
      }
  }
@@ -109,6 +127,22 @@
  }
 
  /**
+  * Show the console cursor again (undo hideCursor before exiting)
+  */
+ inline void showCursor() {
+ #ifdef PLATFORM_WINDOWS
+     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+     CONSOLE_CURSOR_INFO cursorInfo;
+     GetConsoleCursorInfo(hConsole, &cursorInfo);
+     cursorInfo.bVisible = true;
+     SetConsoleCursorInfo(hConsole, &cursorInfo);
+ #else
+     std::cout << "\033[?25h";
+     std::cout.flush();
+ #endif
+ }
+
+ /**
   * Move cursor to position (x, y)
   * @param x - horizontal position (0-based)
   * @param y - vertical position (0-based)
@@ -138,6 +172,7 @@
      return _kbhit();
  #else
      // macOS/Unix
+     clearerr(stdin);   // read() returning 0 sets the EOF flag; clear it so we can read again
      int ch = getchar();
      if (ch != EOF) {
          ungetc(ch, stdin);
@@ -158,7 +193,12 @@
      // macOS/Unix
      int key = -1;
      while(key == -1) {
+        clearerr(stdin);
         key = getchar();
+        if (key == EOF) {
+            key = -1;
+            usleep(1000);   // do not burn 100% CPU while waiting for a key
+        }
      }
      return key;
  #endif

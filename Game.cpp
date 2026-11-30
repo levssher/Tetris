@@ -77,6 +77,15 @@ void Game::handleInput() {
             return;
         }
 
+        // On Windows, arrow/function keys arrive as two codes (a 0 or 224 prefix, then a
+        // scan code such as 'M' for right-arrow). Swallow both so they cannot act as moves.
+        if (key == 0 || static_cast<unsigned char>(key) == 224) {
+            if (check_kbhit()) {
+                get_single_char();
+            }
+            continue;
+        }
+
         Action a1 = mapKeyP1(key);
         if (a1 != Action::NONE) {
             player1.handleAction(a1);

@@ -4,3 +4,9 @@ cmake-build-*/
 *.out
 .DS_Store
 *.pdf
+x64/
+Debug/
+Release/
+.vs/
+*.user
+*.vcxproj.filters
