@@ -41,6 +41,8 @@ public:
     static int garbageForLines(int n);
 
     Player(int boardX, int boardY, PieceSequence& seq);
+    Player(const Player&) = delete;
+    Player& operator=(const Player&) = delete;
 
     void draw();
     void beginTick();

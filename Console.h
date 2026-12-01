@@ -42,6 +42,8 @@
  #include <unistd.h>
  #include <termios.h>
  #include <fcntl.h>
+ #include <poll.h>
+ #include <cerrno>
  #include <cstdlib>
  #endif
 
@@ -54,11 +56,14 @@
  inline void restore_terminal() {
      if (terminal_initialized) {
          tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
+         std::cout << "\033[?25h" << std::flush;
          terminal_initialized = false;
      }
  }
 
- // Set terminal to raw mode (no echo, no line buffering)
+ // Set terminal to raw mode (no echo, no line buffering) without O_NONBLOCK.
+ // Setting O_NONBLOCK on STDIN_FILENO also makes STDOUT_FILENO non-blocking on a
+ // shared PTY, causing rapid std::cout writes to fail with EAGAIN (badbit).
  inline void init_terminal() {
      if (!terminal_initialized) {
          struct termios new_termios;
@@ -68,9 +73,14 @@
 
          new_termios = orig_termios;
          new_termios.c_lflag &= ~(ICANON | ECHO);
+         new_termios.c_cc[VMIN] = 1;
+         new_termios.c_cc[VTIME] = 0;
          tcsetattr(STDIN_FILENO, TCSANOW, &new_termios);
 
-         fcntl(STDIN_FILENO, F_SETFL, fcntl(STDIN_FILENO, F_GETFL, 0) | O_NONBLOCK);
+         int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
+         if (flags != -1 && (flags & O_NONBLOCK)) {
+             fcntl(STDIN_FILENO, F_SETFL, flags & ~O_NONBLOCK);
+         }
          terminal_initialized = true;
      }
  }
@@ -138,12 +148,10 @@
      return _kbhit();
  #else
      // macOS/Unix
-     int ch = getchar();
-     if (ch != EOF) {
-         ungetc(ch, stdin);
-         return true;
-     }
-     return false;
+     struct pollfd pfd{};
+     pfd.fd = STDIN_FILENO;
+     pfd.events = POLLIN;
+     return poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN);
  #endif
  }
 
@@ -156,11 +164,16 @@
      return _getch();
  #else
      // macOS/Unix
-     int key = -1;
-     while(key == -1) {
-        key = getchar();
+     unsigned char ch = 0;
+     while (true) {
+         ssize_t n = read(STDIN_FILENO, &ch, 1);
+         if (n > 0) {
+             return static_cast<int>(ch);
+         }
+         if (n == 0 || errno != EINTR) {
+             return -1;
+         }
      }
-     return key;
  #endif
  }
 

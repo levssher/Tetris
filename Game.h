@@ -10,6 +10,7 @@ class Game {
     static constexpr int BOARD_Y = 0;
     static constexpr int TICK_MS = 50;
     static constexpr int GRAVITY_TICKS = 5;
+    static constexpr char ESC_KEY = 27;
 
     Screen screen;
     PieceSequence sequence;   // declared before the players, which keep a reference to it
@@ -30,6 +31,8 @@ public:
     enum class Winner { Player1, Player2, Tie };
 
     Game();
+    Game(const Game&) = delete;            // players hold a reference to this->sequence
+    Game& operator=(const Game&) = delete;
     Result run();
     Winner getWinner() const;   // meaningful once run() returned Finished
     int getScore1() const { return player1.getScore(); }
