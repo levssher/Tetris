@@ -21,10 +21,8 @@ Game::Result Game::run() {
         if (paused) {
             return Result::Paused;
         }
-        if (!gameOver) {
-            deliverGarbage();
-        }
-        if (gameOver || !player1.isAlive() || !player2.isAlive()) {
+        deliverGarbage();
+        if (!player1.isAlive() || !player2.isAlive()) {
             gameOver = true;
             break;
         }
@@ -66,9 +64,19 @@ void Game::handleInput() {
     while (check_kbhit()) {
         char key = static_cast<char>(get_single_char());
 
-        if (key == 27) { // ESC
+        if (key == ESC_KEY) {
             if (check_kbhit()) {
-                while (check_kbhit()) {
+                int next = get_single_char();
+                if (next == '[') {
+                    // ANSI CSI sequence (e.g. arrow keys): ends at a byte in 0x40..0x7E
+                    while (check_kbhit()) {
+                        int seq = get_single_char();
+                        if (seq >= 0x40 && seq <= 0x7E) {
+                            break;
+                        }
+                    }
+                } else if (next == 'O' && check_kbhit()) {
+                    // ANSI SS3 sequence (e.g. F1-F4): one trailing byte
                     get_single_char();
                 }
                 continue;

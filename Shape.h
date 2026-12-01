@@ -7,13 +7,15 @@ public:
     static constexpr int SIZE = 4;
 
 private:
+    static constexpr int PIVOT_INDEX = 1;
+
     Point shape[SIZE];
     Tetromino type;
 
 public:
     Shape(Tetromino t, int x, int y);
-    void draw();
-    void erase();
+    void draw() const;
+    void erase() const;
     void move(Direction dir = Direction::DOWN);
     void rotate(bool clockwise);
     const Point& getPoint(int i) const {

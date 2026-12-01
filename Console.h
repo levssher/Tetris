@@ -42,6 +42,8 @@
  #include <unistd.h>
  #include <termios.h>
  #include <fcntl.h>
+ #include <poll.h>
+ #include <cerrno>
  #include <csignal>
  #include <cstdlib>
  #endif
@@ -51,15 +53,12 @@
  static struct termios orig_termios;
  static bool terminal_initialized = false;
 
- // Restore terminal to original settings (also safe to call from a signal handler)
+ // Restore terminal to original settings
  inline void restore_terminal() {
      if (terminal_initialized) {
-         terminal_initialized = false;
          tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
-         // show the cursor again and reset colors (hideCursor/set_color changed them)
-         static const char reset[] = "\033[?25h\033[0m";
-         ssize_t ignored = write(STDOUT_FILENO, reset, sizeof(reset) - 1);
-         (void)ignored;
+         std::cout << "\033[?25h" << std::flush;
+         terminal_initialized = false;
      }
  }
 
@@ -69,13 +68,11 @@
      _exit(128 + sig);
  }
 
- // Set terminal to raw mode (no echo, no line buffering).
- // Reads are made non-blocking with VMIN=0/VTIME=0 and NOT with O_NONBLOCK on stdin:
- // O_NONBLOCK lives on the open file description, which stdout shares with stdin in a
- // terminal. It made stdout non-blocking too, so big redraws were silently cut off
- // ("freezing"/garbled screen) and the flag stayed set after the program ended.
+ // Set terminal to raw mode (no echo, no line buffering) without O_NONBLOCK.
+ // Setting O_NONBLOCK on STDIN_FILENO also makes STDOUT_FILENO non-blocking on a
+ // shared PTY, causing rapid std::cout writes to fail with EAGAIN (badbit).
  inline void init_terminal() {
-     if (!terminal_initialized && isatty(STDIN_FILENO)) {
+     if (!terminal_initialized) {
          struct termios new_termios;
 
          tcgetattr(STDIN_FILENO, &orig_termios);
@@ -86,9 +83,14 @@
 
          new_termios = orig_termios;
          new_termios.c_lflag &= ~(ICANON | ECHO);
-         new_termios.c_cc[VMIN] = 0;    // read() returns at once ...
-         new_termios.c_cc[VTIME] = 0;   // ... with 0 bytes if no key is waiting
+         new_termios.c_cc[VMIN] = 1;
+         new_termios.c_cc[VTIME] = 0;
          tcsetattr(STDIN_FILENO, TCSANOW, &new_termios);
+
+         int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
+         if (flags != -1 && (flags & O_NONBLOCK)) {
+             fcntl(STDIN_FILENO, F_SETFL, flags & ~O_NONBLOCK);
+         }
          terminal_initialized = true;
      }
  }
@@ -172,13 +174,10 @@
      return _kbhit();
  #else
      // macOS/Unix
-     clearerr(stdin);   // read() returning 0 sets the EOF flag; clear it so we can read again
-     int ch = getchar();
-     if (ch != EOF) {
-         ungetc(ch, stdin);
-         return true;
-     }
-     return false;
+     struct pollfd pfd{};
+     pfd.fd = STDIN_FILENO;
+     pfd.events = POLLIN;
+     return poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN);
  #endif
  }
 
@@ -191,16 +190,16 @@
      return _getch();
  #else
      // macOS/Unix
-     int key = -1;
-     while(key == -1) {
-        clearerr(stdin);
-        key = getchar();
-        if (key == EOF) {
-            key = -1;
-            usleep(1000);   // do not burn 100% CPU while waiting for a key
-        }
+     unsigned char ch = 0;
+     while (true) {
+         ssize_t n = read(STDIN_FILENO, &ch, 1);
+         if (n > 0) {
+             return static_cast<int>(ch);
+         }
+         if (n == 0 || errno != EINTR) {
+             return -1;
+         }
      }
-     return key;
  #endif
  }
 

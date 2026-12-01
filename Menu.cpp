@@ -125,7 +125,11 @@ void Menu::run() {
     bool exitRequested = false;
     while (!exitRequested) {
         showMainMenu();
-        char key = static_cast<char>(get_single_char());
+        int raw = get_single_char();
+        if (raw == -1) {
+            break;
+        }
+        char key = static_cast<char>(raw);
         switch (key) {
             case '1':
                 startNewGame();

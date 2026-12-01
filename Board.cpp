@@ -29,7 +29,7 @@ void Board::lock(const Shape& s) {
         int col = s.getPoint(i).getX() - offsetX;
         int row = s.getPoint(i).getY() - offsetY;
         if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
-            grid[row][col].updateCell(s.getPoint (i).getColor());
+            grid[row][col].updateCell(s.getPoint(i).getColor());
         }
     }
 }

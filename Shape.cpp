@@ -3,73 +3,71 @@
 Shape::Shape(Tetromino t, int x, int y) : type(t) {
     switch (t) {
         case Tetromino::I:
-            shape[0] = Point(x,     y, 0, 1, '*', Color::LightAqua);
-            shape[1] = Point(x + 1, y, 0, 1, '*', Color::LightAqua);
-            shape[2] = Point(x + 2, y, 0, 1, '*', Color::LightAqua);
-            shape[3] = Point(x + 3, y, 0, 1, '*', Color::LightAqua);
+            shape[0] = Point(x,     y, Color::LightAqua);
+            shape[1] = Point(x + 1, y, Color::LightAqua);
+            shape[2] = Point(x + 2, y, Color::LightAqua);
+            shape[3] = Point(x + 3, y, Color::LightAqua);
             break;
 
         case Tetromino::O:
-            shape[0] = Point(x,     y,     0, 1, '*', Color::LightYellow);
-            shape[1] = Point(x + 1, y,     0, 1, '*', Color::LightYellow);
-            shape[2] = Point(x,     y + 1, 0, 1, '*', Color::LightYellow);
-            shape[3] = Point(x + 1, y + 1, 0, 1, '*', Color::LightYellow);
+            shape[0] = Point(x,     y,     Color::LightYellow);
+            shape[1] = Point(x + 1, y,     Color::LightYellow);
+            shape[2] = Point(x,     y + 1, Color::LightYellow);
+            shape[3] = Point(x + 1, y + 1, Color::LightYellow);
             break;
 
         case Tetromino::T:
-            shape[0] = Point(x,     y,     0, 1, '*', Color::LightPurple);
-            shape[1] = Point(x + 1, y,     0, 1, '*', Color::LightPurple);
-            shape[2] = Point(x + 2, y,     0, 1, '*', Color::LightPurple);
-            shape[3] = Point(x + 1, y + 1, 0, 1, '*', Color::LightPurple);
+            shape[0] = Point(x,     y,     Color::LightPurple);
+            shape[1] = Point(x + 1, y,     Color::LightPurple);
+            shape[2] = Point(x + 2, y,     Color::LightPurple);
+            shape[3] = Point(x + 1, y + 1, Color::LightPurple);
             break;
 
         case Tetromino::S:
-            shape[0] = Point(x + 1, y,     0, 1, '*', Color::LightGreen);
-            shape[1] = Point(x + 1, y + 1, 0, 1, '*', Color::LightGreen);
-            shape[2] = Point(x + 2, y,     0, 1, '*', Color::LightGreen);
-            shape[3] = Point(x,     y + 1, 0, 1, '*', Color::LightGreen);
+            shape[0] = Point(x + 1, y,     Color::LightGreen);
+            shape[1] = Point(x + 1, y + 1, Color::LightGreen);
+            shape[2] = Point(x + 2, y,     Color::LightGreen);
+            shape[3] = Point(x,     y + 1, Color::LightGreen);
             break;
 
         case Tetromino::Z:
-            shape[0] = Point(x,     y,     0, 1, '*', Color::LightRed);
-            shape[1] = Point(x + 1, y,     0, 1, '*', Color::LightRed);
-            shape[2] = Point(x + 1, y + 1, 0, 1, '*', Color::LightRed);
-            shape[3] = Point(x + 2, y + 1, 0, 1, '*', Color::LightRed);
+            shape[0] = Point(x,     y,     Color::LightRed);
+            shape[1] = Point(x + 1, y,     Color::LightRed);
+            shape[2] = Point(x + 1, y + 1, Color::LightRed);
+            shape[3] = Point(x + 2, y + 1, Color::LightRed);
             break;
 
         case Tetromino::J:
-            shape[0] = Point(x,     y,     0, 1, '*', Color::LightBlue);
-            shape[1] = Point(x + 1, y + 1, 0, 1, '*', Color::LightBlue);
-            shape[2] = Point(x,     y + 1, 0, 1, '*', Color::LightBlue);
-            shape[3] = Point(x + 2, y + 1, 0, 1, '*', Color::LightBlue);
+            shape[0] = Point(x,     y,     Color::LightBlue);
+            shape[1] = Point(x + 1, y + 1, Color::LightBlue);
+            shape[2] = Point(x,     y + 1, Color::LightBlue);
+            shape[3] = Point(x + 2, y + 1, Color::LightBlue);
             break;
 
         case Tetromino::L:
-            shape[0] = Point(x + 2, y,     0, 1, '*', Color::Yellow);
-            shape[1] = Point(x + 1, y + 1, 0, 1, '*', Color::Yellow);
-            shape[2] = Point(x,     y + 1, 0, 1, '*', Color::Yellow);
-            shape[3] = Point(x + 2, y + 1, 0, 1, '*', Color::Yellow);
+            shape[0] = Point(x + 2, y,     Color::Yellow);
+            shape[1] = Point(x + 1, y + 1, Color::Yellow);
+            shape[2] = Point(x,     y + 1, Color::Yellow);
+            shape[3] = Point(x + 2, y + 1, Color::Yellow);
             break;
     }
 }
-void Shape::draw() {
+void Shape::draw() const {
     for (int i = 0; i < SIZE; i++) {
         shape[i].draw();
     }
 }
 
-void Shape::erase() {
+void Shape::erase() const {
     for (int i = 0; i < SIZE; i++) {
         shape[i].draw(' ');
     }
 }
 
 void Shape::move(Direction dir) {
-    for (int i=0;i<SIZE;i++) {
-        shape[i].setDirection(dir);
-        shape[i].move();
+    for (int i = 0; i < SIZE; i++) {
+        shape[i].move(dir);
     }
-
 }
 
 void Shape::rotate(bool clockwise) {
@@ -77,8 +75,8 @@ void Shape::rotate(bool clockwise) {
         return;
     }
 
-    int px = shape[1].getX();
-    int py = shape[1].getY();
+    int px = shape[PIVOT_INDEX].getX();
+    int py = shape[PIVOT_INDEX].getY();
 
     for (int i = 0; i < SIZE; i++) {
         int dx = shape[i].getX() - px;
