@@ -1,8 +1,8 @@
 Tetris Battle - Exercise 1 (C++ 2027A, MTA)
 
 Students:
-  1. Lev Sher   - ID: <FILL IN>
-  2. <Sagi's full name> - ID: <FILL IN>
+  1. Lev Sher   - ID: 346537806
+  2. Sagi Shaham - ID: 208006346
 
 Build: open Tetris.sln in Visual Studio 2026, choose x64 | Debug (or Release), press Ctrl+F5.
 C++ standard: C++20. Console size: 80x25 (set automatically at start-up).
