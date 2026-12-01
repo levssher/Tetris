@@ -44,6 +44,7 @@
  #include <fcntl.h>
  #include <poll.h>
  #include <cerrno>
+ #include <csignal>
  #include <cstdlib>
  #endif
 
@@ -61,6 +62,12 @@
      }
  }
 
+ // Ctrl+C / kill / closing the terminal: put the terminal back, then leave.
+ inline void terminal_signal_handler(int sig) {
+     restore_terminal();
+     _exit(128 + sig);
+ }
+
  // Set terminal to raw mode (no echo, no line buffering) without O_NONBLOCK.
  // Setting O_NONBLOCK on STDIN_FILENO also makes STDOUT_FILENO non-blocking on a
  // shared PTY, causing rapid std::cout writes to fail with EAGAIN (badbit).
@@ -70,6 +77,9 @@
 
          tcgetattr(STDIN_FILENO, &orig_termios);
          atexit(restore_terminal);
+         signal(SIGINT, terminal_signal_handler);
+         signal(SIGTERM, terminal_signal_handler);
+         signal(SIGHUP, terminal_signal_handler);
 
          new_termios = orig_termios;
          new_termios.c_lflag &= ~(ICANON | ECHO);
@@ -114,6 +124,22 @@
  #else
      // macOS/Unix
      std::cout << "\033[?25l";
+     std::cout.flush();
+ #endif
+ }
+
+ /**
+  * Show the console cursor again (undo hideCursor before exiting)
+  */
+ inline void showCursor() {
+ #ifdef PLATFORM_WINDOWS
+     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+     CONSOLE_CURSOR_INFO cursorInfo;
+     GetConsoleCursorInfo(hConsole, &cursorInfo);
+     cursorInfo.bVisible = true;
+     SetConsoleCursorInfo(hConsole, &cursorInfo);
+ #else
+     std::cout << "\033[?25h";
      std::cout.flush();
  #endif
  }
