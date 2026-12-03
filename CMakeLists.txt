@@ -3,4 +3,21 @@ project(Tetris)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(Tetris main.cpp Point.cpp Screen.cpp Shape.cpp Board.cpp Player.cpp Game.cpp Menu.cpp)
+# Everything except main.cpp: shared by the game and by the unit tests.
+set(GAME_SOURCES Point.cpp Screen.cpp Shape.cpp Board.cpp Player.cpp Game.cpp Menu.cpp)
+
+add_executable(Tetris main.cpp ${GAME_SOURCES})
+
+# ---- Unit tests (Google Test) ----
+# GTest is downloaded when CMake configures the project (needs internet the first time).
+include(FetchContent)
+FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.zip)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)   # needed on Windows, harmless on Mac
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+add_executable(TetrisTests Tests.cpp ${GAME_SOURCES})   # gtest_main supplies main()
+target_link_libraries(TetrisTests GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(TetrisTests)
