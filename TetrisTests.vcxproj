@@ -23,6 +23,8 @@
   <Keyword>Win32Proj</Keyword>
   <ProjectGuid>{A5C263B0-D296-5E56-9388-323C30E5A61F}</ProjectGuid>
   <RootNamespace>TetrisTests</RootNamespace>
+  <!-- The NuGet package only enables itself for toolsets v140-v143; this switches it on for v145 (VS 2026). -->
+  <Force-Enable-Microsoft-googletest-v140-windesktop-msvcstl-static-rt-dyn>true</Force-Enable-Microsoft-googletest-v140-windesktop-msvcstl-static-rt-dyn>
   <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
  </PropertyGroup>
  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -126,7 +128,6 @@
  </ItemDefinitionGroup>
  <ItemGroup>
   <ClCompile Include="Tests.cpp" />
-  <ClCompile Include="TestMain.cpp" />
   <ClCompile Include="Board.cpp" />
   <ClCompile Include="Game.cpp" />
   <ClCompile Include="Menu.cpp" />

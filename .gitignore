@@ -10,3 +10,4 @@ Release/
 .vs/
 *.user
 *.vcxproj.filters
+packages/
