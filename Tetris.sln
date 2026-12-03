@@ -5,6 +5,8 @@ VisualStudioVersion = 18.0.0.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Tetris", "Tetris.vcxproj", "{C7E13986-16EF-5755-82BF-BC292C84C418}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "TetrisTests", "TetrisTests.vcxproj", "{A5C263B0-D296-5E56-9388-323C30E5A61F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -21,6 +23,14 @@ Global
 		{C7E13986-16EF-5755-82BF-BC292C84C418}.Release|x64.Build.0 = Release|x64
 		{C7E13986-16EF-5755-82BF-BC292C84C418}.Release|x86.ActiveCfg = Release|Win32
 		{C7E13986-16EF-5755-82BF-BC292C84C418}.Release|x86.Build.0 = Release|Win32
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Debug|x64.ActiveCfg = Debug|x64
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Debug|x64.Build.0 = Debug|x64
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Release|x64.ActiveCfg = Release|x64
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Release|x64.Build.0 = Release|x64
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Debug|x86.ActiveCfg = Debug|Win32
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Debug|x86.Build.0 = Debug|Win32
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Release|x86.ActiveCfg = Release|Win32
+		{A5C263B0-D296-5E56-9388-323C30E5A61F}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
