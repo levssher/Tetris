@@ -17,7 +17,8 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)   # needed on Windows, harmle
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(TetrisTests Tests.cpp ${GAME_SOURCES})   # gtest_main supplies main()
-target_link_libraries(TetrisTests GTest::gtest_main)
+add_executable(Tests Tests/test.cpp ${GAME_SOURCES})   # gtest_main supplies main()
+target_include_directories(Tests PRIVATE . Tests)       # game headers and pch.h
+target_link_libraries(Tests GTest::gtest_main)
 include(GoogleTest)
-gtest_discover_tests(TetrisTests)
+gtest_discover_tests(Tests)
