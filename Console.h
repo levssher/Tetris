@@ -1,6 +1,3 @@
-//
-// Created by Lev Sher on 19/11/2026.
-//
 /*
  * console.h - Cross-Platform Console Functions
  *
@@ -17,6 +14,7 @@
 
 #pragma once
  #include <iostream>
+ #include <cstdlib>
 
   // ==================== PLATFORM  ====================
   // You can manually define one of these:
@@ -45,7 +43,6 @@
  #include <poll.h>
  #include <cerrno>
  #include <csignal>
- #include <cstdlib>
  #endif
 
  // ==================== UNIX TERMINAL MANAGEMENT ====================
@@ -108,6 +105,16 @@
      // macOS/Unix
      std::cout << "\033[2J\033[H";
      std::cout.flush();
+ #endif
+ }
+
+ /**
+  * Set the console window (and its buffer) to 80 columns x 25 rows.
+  * Windows only - on macOS/Unix the terminal window is left as it is.
+  */
+ inline void set_console_size_80x25() {
+ #ifdef PLATFORM_WINDOWS
+     system("mode con: cols=80 lines=25");
  #endif
  }
 

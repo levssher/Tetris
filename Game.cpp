@@ -27,6 +27,7 @@ Game::Result Game::run() {
             break;
         }
 
+        // Gravity pulls the piece down once every GRAVITY_TICKS ticks (5 x 50 ms = 250 ms)
         if (tick % GRAVITY_TICKS == 0) {
             updateGravity();
             deliverGarbage();
@@ -71,7 +72,7 @@ void Game::handleInput() {
                     // ANSI CSI sequence (e.g. arrow keys): ends at a byte in 0x40..0x7E
                     while (check_kbhit()) {
                         int seq = get_single_char();
-                        if (seq >= 0x40 && seq <= 0x7E) {
+                        if (seq >= CSI_FINAL_MIN && seq <= CSI_FINAL_MAX) {
                             break;
                         }
                     }
@@ -87,7 +88,7 @@ void Game::handleInput() {
 
         // On Windows, arrow/function keys arrive as two codes (a 0 or 224 prefix, then a
         // scan code such as 'M' for right-arrow). Swallow both so they cannot act as moves.
-        if (key == 0 || static_cast<unsigned char>(key) == 224) {
+        if (key == 0 || static_cast<unsigned char>(key) == WIN_KEY_PREFIX) {
             if (check_kbhit()) {
                 get_single_char();
             }

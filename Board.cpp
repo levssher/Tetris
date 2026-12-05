@@ -24,7 +24,7 @@ bool Board::canPlace(const Shape& s) const {
     return true;
 }
 
-void Board::lock(const Shape& s) {
+void Board::lock(const Shape& s) { //locks the shape in the grid
     for (int i = 0; i < Shape::SIZE; ++i) {
         int col = s.getPoint(i).getX() - offsetX;
         int row = s.getPoint(i).getY() - offsetY;
@@ -129,7 +129,7 @@ bool Board::addGarbageLines(int count, int gap1, int gap2) {
         garbageRow[r] = true;
     }
 
-    activeGarbageGap1 = gap1;
+    activeGarbageGap1 = gap1; //keeps active gaps, so next garbage lines will reuse them
     activeGarbageGap2 = gap2;
 
     return survived;

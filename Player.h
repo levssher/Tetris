@@ -7,6 +7,14 @@
 #include "Tetromino.h"
 
 class Player {
+    // Offsets from the board's top-left corner (they match the layout drawn by Screen)
+    static constexpr int SPAWN_OFFSET_X = 3;      // where a new piece appears
+    static constexpr int PREVIEW_OFFSET_X = 16;   // "Next" box
+    static constexpr int PREVIEW_OFFSET_Y = 7;
+    static constexpr int STATS_OFFSET_X = 22;     // score and lines numbers
+    static constexpr int STATS_OFFSET_Y = 2;
+    static constexpr int STATS_WIDTH = 7;         // digits reserved for each number
+
     Board board;
     PieceSequence& sequence;   // shared with the other player
     std::size_t nextIndex;     // this player's own position in the sequence
@@ -33,11 +41,8 @@ class Player {
 public:
     static constexpr int HARD_DROP_POINTS = 20;
 
-    // Points for clearing n lines at once: 1 -> 100, 2 -> 300, 3 -> 500, 4 -> 800.
     static int pointsForLines(int n);
 
-    // Garbage lines sent to opponent for clearing n lines at once:
-    // 1 -> 0, 2 -> 1, 3 -> 2, 4 -> 4.
     static int garbageForLines(int n);
 
     Player(int boardX, int boardY, PieceSequence& seq);

@@ -7,6 +7,7 @@ public:
     static constexpr int SIZE = 4;
 
 private:
+    // Every tetromino is built so that shape[1] is its pivot, the block the others rotate around.
     static constexpr int PIVOT_INDEX = 1;
 
     Point shape[SIZE];
