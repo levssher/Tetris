@@ -7,13 +7,13 @@ Player::Player(int boardX, int boardY, PieceSequence& seq)
     : board(boardX, boardY),
       sequence(seq),
       nextIndex(1),
-      shape(seq.at(0), boardX + 3, boardY),
-      spawnX(boardX + 3),
+      shape(seq.at(0), boardX + SPAWN_OFFSET_X, boardY),
+      spawnX(boardX + SPAWN_OFFSET_X),
       spawnY(boardY),
-      previewX(boardX + 16),
-      previewY(boardY + 7),
-      statsX(boardX + 22),
-      statsY(boardY + 2) {}
+      previewX(boardX + PREVIEW_OFFSET_X),
+      previewY(boardY + PREVIEW_OFFSET_Y),
+      statsX(boardX + STATS_OFFSET_X),
+      statsY(boardY + STATS_OFFSET_Y) {}
 
 int Player::pointsForLines(int n) {
     switch (n) {
@@ -47,9 +47,9 @@ void Player::draw() {
 // width overwrites any longer number that was printed before.
 void Player::drawStats() const {
     gotoxy(statsX, statsY);
-    std::cout << std::left << std::setw(7) << score;
+    std::cout << std::left << std::setw(STATS_WIDTH) << score;
     gotoxy(statsX, statsY + 1);
-    std::cout << std::left << std::setw(7) << linesCleared << std::flush;
+    std::cout << std::left << std::setw(STATS_WIDTH) << linesCleared << std::flush;
 }
 
 // Everything that happens when the falling piece settles: lock it, clear full rows,

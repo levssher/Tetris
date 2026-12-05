@@ -4,16 +4,8 @@
 #include "Menu.h"
 #include "Screen.h"
 
-// The assignment requires an 80x25 console. "mode con" resizes both the window and
-// the buffer (no scrollbars, nothing printed outside the visible area).
-static void setConsoleSize80x25() {
-#ifdef PLATFORM_WINDOWS
-    system("mode con: cols=80 lines=25");
-#endif
-}
-
 int main() {
-    setConsoleSize80x25();
+    set_console_size_80x25();
     std::srand(static_cast<unsigned>(std::time(nullptr)));
     init_console();
     clrscr();
