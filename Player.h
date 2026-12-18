@@ -3,7 +3,7 @@
 #include "Board.h"
 #include "Direction.h"
 #include "PieceSequence.h"
-#include "Shape.h"
+#include "TetrominoShape.h"
 #include "Tetromino.h"
 
 class Player {
@@ -18,7 +18,7 @@ class Player {
     Board board;
     PieceSequence& sequence;   // shared with the other player
     std::size_t nextIndex;     // this player's own position in the sequence
-    Shape shape;
+    TetrominoShape shape;
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 4x2 "Next" box interior on screen

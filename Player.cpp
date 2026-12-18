@@ -89,7 +89,7 @@ void Player::receiveGarbage(int count) {
     int lifted = 0;
     while (!board.canPlace(shape) && lifted < count) {
         bool atTop = false;
-        for (int i = 0; i < Shape::SIZE; ++i) {
+        for (int i = 0; i < shape.getSize(); ++i) {
             if (shape.getPoint(i).getY() <= spawnY) {
                 atTop = true;
                 break;
@@ -120,7 +120,7 @@ void Player::drawNextPreview() {
         gotoxy(previewX, previewY + row);
         std::cout << "    ";
     }
-    Shape preview(sequence.at(nextIndex), previewX, previewY);
+    TetrominoShape preview(sequence.at(nextIndex), previewX, previewY);
     preview.draw();
 }
 
@@ -156,7 +156,7 @@ void Player::handleAction(Action action) {
         case Action::HARD_DROP:
             shape.erase();
             while (true) {
-                Shape next = shape;
+                TetrominoShape next = shape;
                 next.move(Direction::DOWN);
                 if (board.canPlace(next)) {
                     shape = next;
@@ -185,7 +185,7 @@ void Player::stepGravity() {
 }
 
 bool Player::tryMove(Direction dir) {
-    Shape next = shape;
+    TetrominoShape next = shape;
     next.move(dir);
     if (board.canPlace(next)) {
         shape.erase();
@@ -197,7 +197,7 @@ bool Player::tryMove(Direction dir) {
 }
 
 bool Player::tryRotate(bool clockwise) {
-    Shape next = shape;
+    TetrominoShape next = shape;
     next.rotate(clockwise);
     if (board.canPlace(next)) {
         shape.erase();
@@ -209,7 +209,7 @@ bool Player::tryRotate(bool clockwise) {
 }
 
 void Player::spawnShape() {
-    shape = Shape(sequence.at(nextIndex++), spawnX, spawnY);
+    shape = TetrominoShape(sequence.at(nextIndex++), spawnX, spawnY);
     if (!board.canPlace(shape)) {
         alive = false;
     } else {

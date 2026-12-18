@@ -16,7 +16,7 @@ bool Board::isBlocked(const Point& p) const {
 }
 
 bool Board::canPlace(const Shape& s) const {
-    for (int i = 0; i < Shape::SIZE; ++i) {
+    for (int i = 0; i < s.getSize(); ++i) {
         if (isBlocked(s.getPoint(i))) {
             return false;
         }
@@ -25,7 +25,7 @@ bool Board::canPlace(const Shape& s) const {
 }
 
 void Board::lock(const Shape& s) { //locks the shape in the grid
-    for (int i = 0; i < Shape::SIZE; ++i) {
+    for (int i = 0; i < s.getSize(); ++i) {
         int col = s.getPoint(i).getX() - offsetX;
         int row = s.getPoint(i).getY() - offsetY;
         if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {

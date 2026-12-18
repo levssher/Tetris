@@ -1,26 +1,26 @@
 #pragma once
+#include <vector>
 #include "Point.h"
-#include "Tetromino.h"
 
+// Base class of every falling piece (the seven tetrominoes and, later, the special blocks).
+// A piece is a list of points; drawing, erasing and moving work the same way for all of
+// them, so they are written once here. Only rotating differs between pieces.
 class Shape {
-public:
-    static constexpr int SIZE = 4;
-
-private:
-    // Every tetromino is built so that shape[1] is its pivot, the block the others rotate around.
-    static constexpr int PIVOT_INDEX = 1;
-
-    Point shape[SIZE];
-    Tetromino type;
+protected:
+    std::vector<Point> points;   // filled by the constructor of each derived class
 
 public:
-    Shape(Tetromino t, int x, int y);
+    virtual ~Shape() = default;   // so deleting a Shape* also destroys the derived part
+
     void draw() const;
     void erase() const;
     void move(Direction dir = Direction::DOWN);
-    void rotate(bool clockwise);
+    virtual void rotate(bool clockwise) = 0;
+
     const Point& getPoint(int i) const {
-        return shape[i];
+        return points[i];
+    }
+    int getSize() const {
+        return static_cast<int>(points.size());
     }
 };
-
