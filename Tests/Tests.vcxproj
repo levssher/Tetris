@@ -133,6 +133,8 @@
   <ClCompile Include="..\Screen.cpp" />
   <ClCompile Include="..\Shape.cpp" />
   <ClCompile Include="..\TetrominoShape.cpp" />
+  <ClCompile Include="..\Drill.cpp" />
+  <ClCompile Include="..\Laser.cpp" />
  </ItemGroup>
  <ItemGroup>
   <ClInclude Include="pch.h" />
@@ -150,6 +152,8 @@
   <ClInclude Include="..\Screen.h" />
   <ClInclude Include="..\Shape.h" />
   <ClInclude Include="..\TetrominoShape.h" />
+  <ClInclude Include="..\Drill.h" />
+  <ClInclude Include="..\Laser.h" />
   <ClInclude Include="..\Tetromino.h" />
  </ItemGroup>
  <ItemGroup>
