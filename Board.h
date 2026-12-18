@@ -18,10 +18,21 @@ private:
 public:
     Board(int x, int y);
     bool isBlocked(const Point& p) const;
-    bool canPlace(const Shape& s) const;
+    bool canPlace(const Shape& s, Direction dir = Direction::STAY) const;   // fits after one step in dir? (STAY = where it is)
     void lock(const Shape& s);
     void draw() const;
     int clearFullLines();
+
+    // Fills the whole row that `from` landed on, so that clearFullLines() removes it
+    // like any other full row (used when a Laser lands).
+    void fillRowByLaser(const Point& laser);
+
+    // Is there a locked block at this screen position? (false outside the board)
+    bool hasBlockAt(const Point& p) const;
+
+    // Empties the cell at this screen position, on the grid and on the screen.
+    // Returns false (and does nothing) if the position is outside the board.
+    bool clearCell(const Point& p);
     bool hasActiveGarbageLines() const;
 
     // Pushes existing blocks up by `count` rows and inserts `count` garbage lines

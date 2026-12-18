@@ -2,18 +2,37 @@
 #include <iomanip>
 #include <iostream>
 #include "Console.h"
+#include "Drill.h"
+#include "Laser.h"
+#include "TetrominoShape.h"
 
 Player::Player(int boardX, int boardY, PieceSequence& seq)
     : board(boardX, boardY),
       sequence(seq),
       nextIndex(1),
-      shape(seq.at(0), boardX + SPAWN_OFFSET_X, boardY),
+      shape(createShape(seq.at(0), boardX + SPAWN_OFFSET_X, boardY)),
       spawnX(boardX + SPAWN_OFFSET_X),
       spawnY(boardY),
       previewX(boardX + PREVIEW_OFFSET_X),
       previewY(boardY + PREVIEW_OFFSET_Y),
       statsX(boardX + STATS_OFFSET_X),
       statsY(boardY + STATS_OFFSET_Y) {}
+
+Player::~Player() {
+    delete shape;
+}
+
+// The only place that decides which class a piece type becomes.
+Shape* Player::createShape(PieceType type, int x, int y) {
+    switch (type) {
+        case PieceType::DRILL:
+            return new Drill(x, y);
+        case PieceType::LASER:
+            return new Laser(x, y);
+        default:   // the seven tetrominoes
+            return new TetrominoShape(type, x, y);
+    }
+}
 
 int Player::pointsForLines(int n) {
     switch (n) {
@@ -37,7 +56,7 @@ int Player::garbageForLines(int n) {
 void Player::draw() {
     board.draw();
     if (alive) {
-        shape.draw();
+        shape->draw();
     }
     drawNextPreview();
     drawStats();
@@ -55,7 +74,8 @@ void Player::drawStats() const {
 // Everything that happens when the falling piece settles: lock it, clear full rows,
 // add the points, repaint if rows moved, then bring in the next piece.
 void Player::lockPiece() {
-    board.lock(shape);
+    board.lock(*shape);
+    shape->superBehaviour(board);
     int cleared = board.clearFullLines();
     if (cleared > 0) {
         linesCleared += cleared;
@@ -65,6 +85,34 @@ void Player::lockPiece() {
     }
     drawStats();
     spawnShape();
+}
+
+// A piece that rests on something either locks, or (a Drill that landed on a block)
+// starts drilling. A Drill that lands on the floor has nothing to drill, so it locks.
+void Player::landPiece() {
+    if (shape->drillsDown()) {
+        Point below = shape->getPoint(0);
+        below.move(Direction::DOWN);
+        if (board.hasBlockAt(below)) {
+            drilling = true;
+            return;
+        }
+    }
+    lockPiece();
+}
+
+// The drill removes the block under it and takes its place. Reaching the floor ends it.
+void Player::drillStep() {
+    Point below = shape->getPoint(0);
+    below.move(Direction::DOWN);
+    shape->erase();
+    if (!board.clearCell(below)) {
+        drilling = false;
+        spawnShape();
+        return;
+    }
+    shape->move(Direction::DOWN);
+    shape->draw();
 }
 
 int Player::takeOutgoingGarbage() {
@@ -87,10 +135,10 @@ void Player::receiveGarbage(int count) {
 
     // If rising blocks now overlap the falling piece, lift it just enough to clear them.
     int lifted = 0;
-    while (!board.canPlace(shape) && lifted < count) {
+    while (!board.canPlace(*shape) && lifted < count) {
         bool atTop = false;
-        for (int i = 0; i < Shape::SIZE; ++i) {
-            if (shape.getPoint(i).getY() <= spawnY) {
+        for (int i = 0; i < shape->getSize(); ++i) {
+            if (shape->getPoint(i).getY() <= spawnY) {
                 atTop = true;
                 break;
             }
@@ -98,17 +146,17 @@ void Player::receiveGarbage(int count) {
         if (atTop) {
             break;
         }
-        shape.move(Direction::UP);
+        shape->move(Direction::UP);
         ++lifted;
     }
 
-    if (!board.canPlace(shape)) {
+    if (!board.canPlace(*shape)) {
         alive = false;
     }
 
     board.draw();
     if (alive) {
-        shape.draw();
+        shape->draw();
     }
 }
 
@@ -116,12 +164,34 @@ void Player::receiveGarbage(int count) {
 // at() creates that piece if this player is the first to need it, which keeps the shared
 // sequence exactly one piece ahead of the fastest player.
 void Player::drawNextPreview() {
-    for (int row = 0; row < 2; ++row) {
+    for (int row = 0; row < PREVIEW_HEIGHT; ++row) {
         gotoxy(previewX, previewY + row);
-        std::cout << "    ";
+        for (int col = 0; col < PREVIEW_WIDTH; ++col) {
+            std::cout << ' ';
+        }
     }
-    Shape preview(sequence.at(nextIndex), previewX, previewY);
-    preview.draw();
+
+    // A piece is created with its top-left corner at (previewX, previewY). Measure how big
+    // it is, then move it so that it sits in the middle of the box.
+    Shape* preview = createShape(sequence.at(nextIndex), previewX, previewY);
+    int width = 1;
+    int height = 1;
+    for (int i = 0; i < preview->getSize(); ++i) {
+        if (preview->getPoint(i).getX() - previewX + 1 > width) {
+            width = preview->getPoint(i).getX() - previewX + 1;
+        }
+        if (preview->getPoint(i).getY() - previewY + 1 > height) {
+            height = preview->getPoint(i).getY() - previewY + 1;
+        }
+    }
+    for (int i = 0; i < (PREVIEW_WIDTH - width) / 2; ++i) {
+        preview->move(Direction::RIGHT);
+    }
+    for (int i = 0; i < (PREVIEW_HEIGHT - height) / 2; ++i) {
+        preview->move(Direction::DOWN);
+    }
+    preview->draw();
+    delete preview;
 }
 
 void Player::beginTick() {
@@ -129,7 +199,7 @@ void Player::beginTick() {
 }
 
 void Player::handleAction(Action action) {
-    if (!alive || lockedThisTick) {
+    if (!alive || lockedThisTick || drilling) {   // a drilling Drill cannot be steered
         return;
     }
 
@@ -154,20 +224,14 @@ void Player::handleAction(Action action) {
             }
             break;
         case Action::HARD_DROP:
-            shape.erase();
-            while (true) {
-                Shape next = shape;
-                next.move(Direction::DOWN);
-                if (board.canPlace(next)) {
-                    shape = next;
-                } else {
-                    break;
-                }
+            shape->erase();
+            while (board.canPlace(*shape, Direction::DOWN)) {
+                shape->move(Direction::DOWN);
             }
-            shape.draw();
+            shape->draw();
             score += HARD_DROP_POINTS;
             lockedThisTick = true;
-            lockPiece();
+            landPiece();
             break;
         case Action::NONE:
             break;
@@ -179,41 +243,44 @@ void Player::stepGravity() {
         return;
     }
 
-    if (!tryMove(Direction::DOWN)) {
-        lockPiece();
+    if (drilling) {
+        drillStep();
+    } else if (!tryMove(Direction::DOWN)) {
+        landPiece();
     }
 }
 
 bool Player::tryMove(Direction dir) {
-    Shape next = shape;
-    next.move(dir);
-    if (board.canPlace(next)) {
-        shape.erase();
-        shape = next;
-        shape.draw();
-        return true;
+    if (!board.canPlace(*shape, dir)) {
+        return false;
     }
-    return false;
+    shape->erase();
+    shape->move(dir);
+    shape->draw();
+    return true;
 }
 
 bool Player::tryRotate(bool clockwise) {
-    Shape next = shape;
-    next.rotate(clockwise);
-    if (board.canPlace(next)) {
-        shape.erase();
-        shape = next;
-        shape.draw();
+    // Same idea: rotating the other way undoes a rotation exactly.
+    shape->rotate(clockwise);
+    if (board.canPlace(*shape)) {
+        shape->rotate(!clockwise);
+        shape->erase();
+        shape->rotate(clockwise);
+        shape->draw();
         return true;
     }
+    shape->rotate(!clockwise);
     return false;
 }
 
 void Player::spawnShape() {
-    shape = Shape(sequence.at(nextIndex++), spawnX, spawnY);
-    if (!board.canPlace(shape)) {
+    delete shape;
+    shape = createShape(sequence.at(nextIndex++), spawnX, spawnY);
+    if (!board.canPlace(*shape)) {
         alive = false;
     } else {
-        shape.draw();
+        shape->draw();
     }
     drawNextPreview();
 }

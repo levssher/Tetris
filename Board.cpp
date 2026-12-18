@@ -15,9 +15,14 @@ bool Board::isBlocked(const Point& p) const {
     return !grid[row][col].isEmpty() ; // hit a landed piece
 }
 
-bool Board::canPlace(const Shape& s) const {
-    for (int i = 0; i < Shape::SIZE; ++i) {
-        if (isBlocked(s.getPoint(i))) {
+// Asks "would the shape fit after one step in direction dir?" without moving the shape:
+// each point is copied, the copy is moved, and the copy is checked. With STAY (the default)
+// it asks whether the shape fits exactly where it is.
+bool Board::canPlace(const Shape& s, Direction dir) const {
+    for (int i = 0; i < s.getSize(); ++i) {
+        Point p = s.getPoint(i);
+        p.move(dir);
+        if (isBlocked(p)) {
             return false;
         }
     }
@@ -25,7 +30,7 @@ bool Board::canPlace(const Shape& s) const {
 }
 
 void Board::lock(const Shape& s) { //locks the shape in the grid
-    for (int i = 0; i < Shape::SIZE; ++i) {
+    for (int i = 0; i < s.getSize(); ++i) {
         int col = s.getPoint(i).getX() - offsetX;
         int row = s.getPoint(i).getY() - offsetY;
         if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
@@ -46,6 +51,34 @@ void Board::draw() const {
     }
     reset_color();
     std::cout << std::flush;
+}
+
+void Board::fillRowByLaser(const Point& laser) {
+    int row = laser.getY() - offsetY;
+    if (row < 0 || row >= ROWS) {
+        return;
+    }
+    for (int c = 0; c < COLS; ++c) {
+        grid[row][c].updateCell(laser.getColor());
+    }
+}
+
+bool Board::hasBlockAt(const Point& p) const {
+    int col = p.getX() - offsetX;
+    int row = p.getY() - offsetY;
+    return col >= 0 && col < COLS && row >= 0 && row < ROWS && !grid[row][col].isEmpty();
+}
+
+bool Board::clearCell(const Point& p) {
+    int col = p.getX() - offsetX;
+    int row = p.getY() - offsetY;
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
+        return false;
+    }
+    grid[row][col] = Cell();   // an empty cell
+    gotoxy(offsetX + col, offsetY + row);
+    std::cout << ' ' << std::flush;
+    return true;
 }
 
 // Removes every full row and drops the rows above it by one. Returns how many

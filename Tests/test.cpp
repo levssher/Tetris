@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "Player.h"
 #include "Board.h"
+#include "TetrominoShape.h"
+#include "Drill.h"
+#include "Laser.h"
 
 
 // Test Player::pointsForLines: 1 line -> 100, 2 -> 300, 3 -> 500, 4 -> 800.
@@ -28,9 +31,9 @@ TEST(Garbage, GapsAreReusedWhileGarbageRemains){
 
 TEST(LineClear, FullRowIsRemovedAndBlocksAboveDrop) {
     Board board(0, 0);
-    Shape s1(Tetromino::I,0, 19);
-    Shape s2(Tetromino::I,4, 19);
-    Shape s3(Tetromino::O,8, 18);
+    TetrominoShape s1(PieceType::I,0, 19);
+    TetrominoShape s2(PieceType::I,4, 19);
+    TetrominoShape s3(PieceType::O,8, 18);
 
     board.lock(s1);
     board.lock(s2);
@@ -49,4 +52,35 @@ TEST(LineClear, FullRowIsRemovedAndBlocksAboveDrop) {
         }
     }
 
+}
+
+
+// A Drill is a single square at the position it was created in, and rotating it changes nothing.
+TEST(SpecialBlocks, DrillIsOneSquareAndDoesNotRotate) {
+    Drill drill(5, 3);
+
+    EXPECT_EQ(drill.getSize(), 1);
+    EXPECT_EQ(drill.getPoint(0).getX(), 5);
+    EXPECT_EQ(drill.getPoint(0).getY(), 3);
+
+    drill.rotate(true);
+    drill.rotate(false);
+
+    EXPECT_EQ(drill.getPoint(0).getX(), 5);
+    EXPECT_EQ(drill.getPoint(0).getY(), 3);
+}
+
+// A Laser is a single square too; it does not rotate, but it falls like any other piece.
+TEST(SpecialBlocks, LaserIsOneSquareAndFalls) {
+    Laser laser(7, 0);
+
+    EXPECT_EQ(laser.getSize(), 1);
+
+    laser.rotate(true);
+    EXPECT_EQ(laser.getPoint(0).getX(), 7);
+    EXPECT_EQ(laser.getPoint(0).getY(), 0);
+
+    laser.move(Direction::DOWN);
+    EXPECT_EQ(laser.getPoint(0).getX(), 7);
+    EXPECT_EQ(laser.getPoint(0).getY(), 1);
 }
