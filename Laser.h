@@ -8,4 +8,5 @@ class Laser : public Shape {
 public:
     Laser(int x, int y);
     void rotate(bool clockwise) override;
+    void superBehaviour(Board& board) override;   // fills the row it landed on, so it gets cleared
 };

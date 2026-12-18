@@ -11,6 +11,8 @@ class Player {
     static constexpr int SPAWN_OFFSET_X = 3;      // where a new piece appears
     static constexpr int PREVIEW_OFFSET_X = 16;   // "Next" box
     static constexpr int PREVIEW_OFFSET_Y = 7;
+    static constexpr int PREVIEW_WIDTH = 5;       // inside of the "Next" box (see Screen.h)
+    static constexpr int PREVIEW_HEIGHT = 3;
     static constexpr int STATS_OFFSET_X = 22;     // score and lines numbers
     static constexpr int STATS_OFFSET_Y = 2;
     static constexpr int STATS_WIDTH = 7;         // digits reserved for each number
@@ -21,7 +23,7 @@ class Player {
     Shape* shape;              // the falling piece, owned by this player
     int spawnX;
     int spawnY;
-    int previewX;   // top-left of the 4x2 "Next" box interior on screen
+    int previewX;   // top-left of the 5x3 "Next" box interior on screen
     int previewY;
     int statsX;     // where the score and lines numbers are printed on screen
     int statsY;
@@ -30,10 +32,13 @@ class Player {
     int outgoingGarbage = 0;
     bool alive = true;
     bool lockedThisTick = false;
+    bool drilling = false;   // a Drill is working its way down: no more input for it
 
     bool tryMove(Direction dir);
     bool tryRotate(bool clockwise);
     void lockPiece();
+    void landPiece();    // the piece cannot fall further: lock it, or start drilling
+    void drillStep();    // the active Drill goes down one row
     void spawnShape();
     void drawNextPreview();
     void drawStats() const;

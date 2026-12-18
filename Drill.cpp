@@ -7,3 +7,7 @@ Drill::Drill(int x, int y) : Shape(SYMBOL) {
 // A single square looks the same after any rotation, so there is nothing to do.
 void Drill::rotate(bool /*clockwise*/) {
 }
+
+bool Drill::drillsDown() const {
+    return true;
+}

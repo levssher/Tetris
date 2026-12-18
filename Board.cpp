@@ -53,6 +53,34 @@ void Board::draw() const {
     std::cout << std::flush;
 }
 
+void Board::fillRowByLaser(const Point& laser) {
+    int row = laser.getY() - offsetY;
+    if (row < 0 || row >= ROWS) {
+        return;
+    }
+    for (int c = 0; c < COLS; ++c) {
+        grid[row][c].updateCell(laser.getColor());
+    }
+}
+
+bool Board::hasBlockAt(const Point& p) const {
+    int col = p.getX() - offsetX;
+    int row = p.getY() - offsetY;
+    return col >= 0 && col < COLS && row >= 0 && row < ROWS && !grid[row][col].isEmpty();
+}
+
+bool Board::clearCell(const Point& p) {
+    int col = p.getX() - offsetX;
+    int row = p.getY() - offsetY;
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
+        return false;
+    }
+    grid[row][col] = Cell();   // an empty cell
+    gotoxy(offsetX + col, offsetY + row);
+    std::cout << ' ' << std::flush;
+    return true;
+}
+
 // Removes every full row and drops the rows above it by one. Returns how many
 // rows were removed (0-4 for a single locked piece). Does not redraw.
 int Board::clearFullLines() {

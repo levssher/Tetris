@@ -75,6 +75,7 @@ void Player::drawStats() const {
 // add the points, repaint if rows moved, then bring in the next piece.
 void Player::lockPiece() {
     board.lock(*shape);
+    shape->superBehaviour(board);
     int cleared = board.clearFullLines();
     if (cleared > 0) {
         linesCleared += cleared;
@@ -84,6 +85,34 @@ void Player::lockPiece() {
     }
     drawStats();
     spawnShape();
+}
+
+// A piece that rests on something either locks, or (a Drill that landed on a block)
+// starts drilling. A Drill that lands on the floor has nothing to drill, so it locks.
+void Player::landPiece() {
+    if (shape->drillsDown()) {
+        Point below = shape->getPoint(0);
+        below.move(Direction::DOWN);
+        if (board.hasBlockAt(below)) {
+            drilling = true;
+            return;
+        }
+    }
+    lockPiece();
+}
+
+// The drill removes the block under it and takes its place. Reaching the floor ends it.
+void Player::drillStep() {
+    Point below = shape->getPoint(0);
+    below.move(Direction::DOWN);
+    shape->erase();
+    if (!board.clearCell(below)) {
+        drilling = false;
+        spawnShape();
+        return;
+    }
+    shape->move(Direction::DOWN);
+    shape->draw();
 }
 
 int Player::takeOutgoingGarbage() {
@@ -135,11 +164,32 @@ void Player::receiveGarbage(int count) {
 // at() creates that piece if this player is the first to need it, which keeps the shared
 // sequence exactly one piece ahead of the fastest player.
 void Player::drawNextPreview() {
-    for (int row = 0; row < 2; ++row) {
+    for (int row = 0; row < PREVIEW_HEIGHT; ++row) {
         gotoxy(previewX, previewY + row);
-        std::cout << "    ";
+        for (int col = 0; col < PREVIEW_WIDTH; ++col) {
+            std::cout << ' ';
+        }
     }
+
+    // A piece is created with its top-left corner at (previewX, previewY). Measure how big
+    // it is, then move it so that it sits in the middle of the box.
     Shape* preview = createShape(sequence.at(nextIndex), previewX, previewY);
+    int width = 1;
+    int height = 1;
+    for (int i = 0; i < preview->getSize(); ++i) {
+        if (preview->getPoint(i).getX() - previewX + 1 > width) {
+            width = preview->getPoint(i).getX() - previewX + 1;
+        }
+        if (preview->getPoint(i).getY() - previewY + 1 > height) {
+            height = preview->getPoint(i).getY() - previewY + 1;
+        }
+    }
+    for (int i = 0; i < (PREVIEW_WIDTH - width) / 2; ++i) {
+        preview->move(Direction::RIGHT);
+    }
+    for (int i = 0; i < (PREVIEW_HEIGHT - height) / 2; ++i) {
+        preview->move(Direction::DOWN);
+    }
     preview->draw();
     delete preview;
 }
@@ -149,7 +199,7 @@ void Player::beginTick() {
 }
 
 void Player::handleAction(Action action) {
-    if (!alive || lockedThisTick) {
+    if (!alive || lockedThisTick || drilling) {   // a drilling Drill cannot be steered
         return;
     }
 
@@ -181,7 +231,7 @@ void Player::handleAction(Action action) {
             shape->draw();
             score += HARD_DROP_POINTS;
             lockedThisTick = true;
-            lockPiece();
+            landPiece();
             break;
         case Action::NONE:
             break;
@@ -193,8 +243,10 @@ void Player::stepGravity() {
         return;
     }
 
-    if (!tryMove(Direction::DOWN)) {
-        lockPiece();
+    if (drilling) {
+        drillStep();
+    } else if (!tryMove(Direction::DOWN)) {
+        landPiece();
     }
 }
 
