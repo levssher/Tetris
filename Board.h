@@ -18,7 +18,7 @@ private:
 public:
     Board(int x, int y);
     bool isBlocked(const Point& p) const;
-    bool canPlace(const Shape& s) const;
+    bool canPlace(const Shape& s, Direction dir = Direction::STAY) const;   // fits after one step in dir? (STAY = where it is)
     void lock(const Shape& s);
     void draw() const;
     int clearFullLines();

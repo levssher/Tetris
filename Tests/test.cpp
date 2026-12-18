@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Player.h"
 #include "Board.h"
+#include "TetrominoShape.h"
 #include "Drill.h"
 #include "Laser.h"
 

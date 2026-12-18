@@ -7,5 +7,3 @@ enum class Direction {
     LEFT,
     STAY
 };
-
-

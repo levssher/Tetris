@@ -3,7 +3,7 @@
 #include "Board.h"
 #include "Direction.h"
 #include "PieceSequence.h"
-#include "TetrominoShape.h"
+#include "Shape.h"
 #include "Tetromino.h"
 
 class Player {
@@ -18,7 +18,7 @@ class Player {
     Board board;
     PieceSequence& sequence;   // shared with the other player
     std::size_t nextIndex;     // this player's own position in the sequence
-    TetrominoShape shape;
+    Shape* shape;              // the falling piece, owned by this player
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 4x2 "Next" box interior on screen
@@ -37,6 +37,7 @@ class Player {
     void spawnShape();
     void drawNextPreview();
     void drawStats() const;
+    static Shape* createShape(Tetromino type, int x, int y);
 
 public:
     static constexpr int HARD_DROP_POINTS = 20;
@@ -48,6 +49,7 @@ public:
     Player(int boardX, int boardY, PieceSequence& seq);
     Player(const Player&) = delete;
     Player& operator=(const Player&) = delete;
+    ~Player();
 
     void draw();
     void beginTick();

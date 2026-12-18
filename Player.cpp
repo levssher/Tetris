@@ -2,18 +2,28 @@
 #include <iomanip>
 #include <iostream>
 #include "Console.h"
+#include "TetrominoShape.h"
 
 Player::Player(int boardX, int boardY, PieceSequence& seq)
     : board(boardX, boardY),
       sequence(seq),
       nextIndex(1),
-      shape(seq.at(0), boardX + SPAWN_OFFSET_X, boardY),
+      shape(createShape(seq.at(0), boardX + SPAWN_OFFSET_X, boardY)),
       spawnX(boardX + SPAWN_OFFSET_X),
       spawnY(boardY),
       previewX(boardX + PREVIEW_OFFSET_X),
       previewY(boardY + PREVIEW_OFFSET_Y),
       statsX(boardX + STATS_OFFSET_X),
       statsY(boardY + STATS_OFFSET_Y) {}
+
+Player::~Player() {
+    delete shape;
+}
+
+// The only place that decides which class a piece type becomes.
+Shape* Player::createShape(Tetromino type, int x, int y) {
+    return new TetrominoShape(type, x, y);
+}
 
 int Player::pointsForLines(int n) {
     switch (n) {
@@ -37,7 +47,7 @@ int Player::garbageForLines(int n) {
 void Player::draw() {
     board.draw();
     if (alive) {
-        shape.draw();
+        shape->draw();
     }
     drawNextPreview();
     drawStats();
@@ -55,7 +65,7 @@ void Player::drawStats() const {
 // Everything that happens when the falling piece settles: lock it, clear full rows,
 // add the points, repaint if rows moved, then bring in the next piece.
 void Player::lockPiece() {
-    board.lock(shape);
+    board.lock(*shape);
     int cleared = board.clearFullLines();
     if (cleared > 0) {
         linesCleared += cleared;
@@ -87,10 +97,10 @@ void Player::receiveGarbage(int count) {
 
     // If rising blocks now overlap the falling piece, lift it just enough to clear them.
     int lifted = 0;
-    while (!board.canPlace(shape) && lifted < count) {
+    while (!board.canPlace(*shape) && lifted < count) {
         bool atTop = false;
-        for (int i = 0; i < shape.getSize(); ++i) {
-            if (shape.getPoint(i).getY() <= spawnY) {
+        for (int i = 0; i < shape->getSize(); ++i) {
+            if (shape->getPoint(i).getY() <= spawnY) {
                 atTop = true;
                 break;
             }
@@ -98,17 +108,17 @@ void Player::receiveGarbage(int count) {
         if (atTop) {
             break;
         }
-        shape.move(Direction::UP);
+        shape->move(Direction::UP);
         ++lifted;
     }
 
-    if (!board.canPlace(shape)) {
+    if (!board.canPlace(*shape)) {
         alive = false;
     }
 
     board.draw();
     if (alive) {
-        shape.draw();
+        shape->draw();
     }
 }
 
@@ -154,17 +164,11 @@ void Player::handleAction(Action action) {
             }
             break;
         case Action::HARD_DROP:
-            shape.erase();
-            while (true) {
-                TetrominoShape next = shape;
-                next.move(Direction::DOWN);
-                if (board.canPlace(next)) {
-                    shape = next;
-                } else {
-                    break;
-                }
+            shape->erase();
+            while (board.canPlace(*shape, Direction::DOWN)) {
+                shape->move(Direction::DOWN);
             }
-            shape.draw();
+            shape->draw();
             score += HARD_DROP_POINTS;
             lockedThisTick = true;
             lockPiece();
@@ -185,35 +189,36 @@ void Player::stepGravity() {
 }
 
 bool Player::tryMove(Direction dir) {
-    TetrominoShape next = shape;
-    next.move(dir);
-    if (board.canPlace(next)) {
-        shape.erase();
-        shape = next;
-        shape.draw();
-        return true;
+    if (!board.canPlace(*shape, dir)) {
+        return false;
     }
-    return false;
+    shape->erase();
+    shape->move(dir);
+    shape->draw();
+    return true;
 }
 
 bool Player::tryRotate(bool clockwise) {
-    TetrominoShape next = shape;
-    next.rotate(clockwise);
-    if (board.canPlace(next)) {
-        shape.erase();
-        shape = next;
-        shape.draw();
+    // Same idea: rotating the other way undoes a rotation exactly.
+    shape->rotate(clockwise);
+    if (board.canPlace(*shape)) {
+        shape->rotate(!clockwise);
+        shape->erase();
+        shape->rotate(clockwise);
+        shape->draw();
         return true;
     }
+    shape->rotate(!clockwise);
     return false;
 }
 
 void Player::spawnShape() {
-    shape = TetrominoShape(sequence.at(nextIndex++), spawnX, spawnY);
-    if (!board.canPlace(shape)) {
+    delete shape;
+    shape = createShape(sequence.at(nextIndex++), spawnX, spawnY);
+    if (!board.canPlace(*shape)) {
         alive = false;
     } else {
-        shape.draw();
+        shape->draw();
     }
     drawNextPreview();
 }
