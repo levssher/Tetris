@@ -4,7 +4,7 @@
 #include "Direction.h"
 #include "PieceSequence.h"
 #include "Shape.h"
-#include "Tetromino.h"
+#include "PieceType.h"
 
 class Player {
     // Offsets from the board's top-left corner (they match the layout drawn by Screen)
@@ -37,7 +37,7 @@ class Player {
     void spawnShape();
     void drawNextPreview();
     void drawStats() const;
-    static Shape* createShape(Tetromino type, int x, int y);
+    static Shape* createShape(PieceType type, int x, int y);
 
 public:
     static constexpr int HARD_DROP_POINTS = 20;

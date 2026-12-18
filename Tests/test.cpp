@@ -31,9 +31,9 @@ TEST(Garbage, GapsAreReusedWhileGarbageRemains){
 
 TEST(LineClear, FullRowIsRemovedAndBlocksAboveDrop) {
     Board board(0, 0);
-    TetrominoShape s1(Tetromino::I,0, 19);
-    TetrominoShape s2(Tetromino::I,4, 19);
-    TetrominoShape s3(Tetromino::O,8, 18);
+    TetrominoShape s1(PieceType::I,0, 19);
+    TetrominoShape s2(PieceType::I,4, 19);
+    TetrominoShape s3(PieceType::O,8, 18);
 
     board.lock(s1);
     board.lock(s2);

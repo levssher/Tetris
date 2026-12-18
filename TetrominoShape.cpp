@@ -1,61 +1,65 @@
 #include "TetrominoShape.h"
 
-TetrominoShape::TetrominoShape(Tetromino t, int x, int y) : Shape(SYMBOL), type(t) {
+TetrominoShape::TetrominoShape(PieceType t, int x, int y) : Shape(SYMBOL), type(t) {
     points_vec.resize(POINT_COUNT);
     switch (t) {
-        case Tetromino::I:
+        case PieceType::I:
             points_vec[0] = Point(x,     y, Color::LightAqua);
             points_vec[1] = Point(x + 1, y, Color::LightAqua);
             points_vec[2] = Point(x + 2, y, Color::LightAqua);
             points_vec[3] = Point(x + 3, y, Color::LightAqua);
             break;
 
-        case Tetromino::O:
+        case PieceType::O:
             points_vec[0] = Point(x,     y,     Color::LightYellow);
             points_vec[1] = Point(x + 1, y,     Color::LightYellow);
             points_vec[2] = Point(x,     y + 1, Color::LightYellow);
             points_vec[3] = Point(x + 1, y + 1, Color::LightYellow);
             break;
 
-        case Tetromino::T:
+        case PieceType::T:
             points_vec[0] = Point(x,     y,     Color::LightPurple);
             points_vec[1] = Point(x + 1, y,     Color::LightPurple);
             points_vec[2] = Point(x + 2, y,     Color::LightPurple);
             points_vec[3] = Point(x + 1, y + 1, Color::LightPurple);
             break;
 
-        case Tetromino::S:
+        case PieceType::S:
             points_vec[0] = Point(x + 1, y,     Color::LightGreen);
             points_vec[1] = Point(x + 1, y + 1, Color::LightGreen);
             points_vec[2] = Point(x + 2, y,     Color::LightGreen);
             points_vec[3] = Point(x,     y + 1, Color::LightGreen);
             break;
 
-        case Tetromino::Z:
+        case PieceType::Z:
             points_vec[0] = Point(x,     y,     Color::LightRed);
             points_vec[1] = Point(x + 1, y,     Color::LightRed);
             points_vec[2] = Point(x + 1, y + 1, Color::LightRed);
             points_vec[3] = Point(x + 2, y + 1, Color::LightRed);
             break;
 
-        case Tetromino::J:
+        case PieceType::J:
             points_vec[0] = Point(x,     y,     Color::LightBlue);
             points_vec[1] = Point(x + 1, y + 1, Color::LightBlue);
             points_vec[2] = Point(x,     y + 1, Color::LightBlue);
             points_vec[3] = Point(x + 2, y + 1, Color::LightBlue);
             break;
 
-        case Tetromino::L:
+        case PieceType::L:
             points_vec[0] = Point(x + 2, y,     Color::Yellow);
             points_vec[1] = Point(x + 1, y + 1, Color::Yellow);
             points_vec[2] = Point(x,     y + 1, Color::Yellow);
             points_vec[3] = Point(x + 2, y + 1, Color::Yellow);
             break;
+
+        case PieceType::DRILL:
+        case PieceType::LASER:
+            break;   // not tetrominoes: createShape builds the Drill and the Laser itself
     }
 }
 
 void TetrominoShape::rotate(bool clockwise) {
-    if (type == Tetromino::O) {
+    if (type == PieceType::O) {
         return;
     }
 

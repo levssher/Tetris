@@ -2,6 +2,8 @@
 #include <iomanip>
 #include <iostream>
 #include "Console.h"
+#include "Drill.h"
+#include "Laser.h"
 #include "TetrominoShape.h"
 
 Player::Player(int boardX, int boardY, PieceSequence& seq)
@@ -21,8 +23,15 @@ Player::~Player() {
 }
 
 // The only place that decides which class a piece type becomes.
-Shape* Player::createShape(Tetromino type, int x, int y) {
-    return new TetrominoShape(type, x, y);
+Shape* Player::createShape(PieceType type, int x, int y) {
+    switch (type) {
+        case PieceType::DRILL:
+            return new Drill(x, y);
+        case PieceType::LASER:
+            return new Laser(x, y);
+        default:   // the seven tetrominoes
+            return new TetrominoShape(type, x, y);
+    }
 }
 
 int Player::pointsForLines(int n) {
@@ -130,8 +139,9 @@ void Player::drawNextPreview() {
         gotoxy(previewX, previewY + row);
         std::cout << "    ";
     }
-    TetrominoShape preview(sequence.at(nextIndex), previewX, previewY);
-    preview.draw();
+    Shape* preview = createShape(sequence.at(nextIndex), previewX, previewY);
+    preview->draw();
+    delete preview;
 }
 
 void Player::beginTick() {

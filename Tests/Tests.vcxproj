@@ -154,7 +154,7 @@
   <ClInclude Include="..\TetrominoShape.h" />
   <ClInclude Include="..\Drill.h" />
   <ClInclude Include="..\Laser.h" />
-  <ClInclude Include="..\Tetromino.h" />
+  <ClInclude Include="..\PieceType.h" />
  </ItemGroup>
  <ItemGroup>
   <None Include="packages.config" />
