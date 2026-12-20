@@ -21,6 +21,7 @@ class Player {
     PieceSequence& sequence;   // shared with the other player
     std::size_t nextIndex;     // this player's own position in the sequence
     Shape* shape;              // the falling piece, owned by this player
+    int piecesSpawned = 1;     // how many pieces this player has received so far
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 5x3 "Next" box interior on screen
@@ -54,11 +55,14 @@ public:
     Player(int boardX, int boardY, PieceSequence& seq);
     Player(const Player&) = delete;
     Player& operator=(const Player&) = delete;
-    ~Player();
+    virtual ~Player();   // Game deletes players through a Player*
+
+    // The two ways a player is driven, called by Game. Each subclass decides what they mean.
+    virtual void handleKey(char key) = 0;   // a key was pressed on the keyboard
+    virtual void think() = 0;               // once per tick: the chance to send an action
 
     void draw();
     void beginTick();
-    void handleAction(Action action);
     void stepGravity();
     int takeOutgoingGarbage();
     void receiveGarbage(int count);
@@ -70,5 +74,19 @@ public:
     }
     int getLinesCleared() const {
         return linesCleared;
+    }
+
+protected:
+    // What the subclasses may use: the only way to move the piece is an Action, and they can
+    // only look at the board and the piece.
+    void handleAction(Action action);
+    const Board& getBoard() const {
+        return board;
+    }
+    const Shape& getShape() const {
+        return *shape;
+    }
+    int getPieceCount() const {        // goes up by one with every new piece
+        return piecesSpawned;
     }
 };

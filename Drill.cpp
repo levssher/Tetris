@@ -11,3 +11,7 @@ void Drill::rotate(bool /*clockwise*/) {
 bool Drill::drillsDown() const {
     return true;
 }
+
+Shape* Drill::clone() const {
+    return new Drill(*this);   // the copy constructor, called where the exact type is known
+}

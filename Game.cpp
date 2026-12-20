@@ -1,28 +1,36 @@
 #include "Game.h"
 #include "Console.h"
+#include "HumanPlayer.h"
 
 Game::Game()
-    : player1(P1_BOARD_X, BOARD_Y, sequence),
-      player2(P2_BOARD_X, BOARD_Y, sequence) {}
+    : player1(new HumanPlayer(P1_BOARD_X, BOARD_Y, sequence, HumanPlayer::KeyLayout::P1)),
+      player2(new HumanPlayer(P2_BOARD_X, BOARD_Y, sequence, HumanPlayer::KeyLayout::P2)) {}
+
+Game::~Game() {
+    delete player1;
+    delete player2;
+}
 
 // Runs until the match ends (Finished) or ESC is pressed (Paused). Calling run() again
 // on a paused game redraws everything and resumes it.
 Game::Result Game::run() {
     paused = false;
     screen.draw();
-    player1.draw();
-    player2.draw();
+    player1->draw();
+    player2->draw();
 
     while (!gameOver) {
-        player1.beginTick();
-        player2.beginTick();
+        player1->beginTick();
+        player2->beginTick();
 
         handleInput();
         if (paused) {
             return Result::Paused;
         }
+        player1->think();
+        player2->think();
         deliverGarbage();
-        if (!player1.isAlive() || !player2.isAlive()) {
+        if (!player1->isAlive() || !player2->isAlive()) {
             gameOver = true;
             break;
         }
@@ -31,7 +39,7 @@ Game::Result Game::run() {
         if (tick % GRAVITY_TICKS == 0) {
             updateGravity();
             deliverGarbage();
-            if (!player1.isAlive() || !player2.isAlive()) {
+            if (!player1->isAlive() || !player2->isAlive()) {
                 gameOver = true;
                 break;
             }
@@ -46,16 +54,16 @@ Game::Result Game::run() {
 // The player who is still alive wins. If both topped out in the same tick, the higher
 // score wins; equal scores are a tie.
 Game::Winner Game::getWinner() const {
-    if (!player1.isAlive() && player2.isAlive()) {
+    if (!player1->isAlive() && player2->isAlive()) {
         return Winner::Player2;
     }
-    if (!player2.isAlive() && player1.isAlive()) {
+    if (!player2->isAlive() && player1->isAlive()) {
         return Winner::Player1;
     }
-    if (player1.getScore() > player2.getScore()) {
+    if (player1->getScore() > player2->getScore()) {
         return Winner::Player1;
     }
-    if (player2.getScore() > player1.getScore()) {
+    if (player2->getScore() > player1->getScore()) {
         return Winner::Player2;
     }
     return Winner::Tie;
@@ -95,55 +103,23 @@ void Game::handleInput() {
             continue;
         }
 
-        Action a1 = mapKeyP1(key);
-        if (a1 != Action::NONE) {
-            player1.handleAction(a1);
-            continue;
-        }
-
-        Action a2 = mapKeyP2(key);
-        if (a2 != Action::NONE) {
-            player2.handleAction(a2);
-        }
+        player1->handleKey(key);
+        player2->handleKey(key);
     }
 }
 
 void Game::updateGravity() {
-    player1.stepGravity();
-    player2.stepGravity();
+    player1->stepGravity();
+    player2->stepGravity();
 }
 
 void Game::deliverGarbage() {
-    int toP2 = player1.takeOutgoingGarbage();
-    int toP1 = player2.takeOutgoingGarbage();
+    int toP2 = player1->takeOutgoingGarbage();
+    int toP1 = player2->takeOutgoingGarbage();
     if (toP2 > 0) {
-        player2.receiveGarbage(toP2);
+        player2->receiveGarbage(toP2);
     }
     if (toP1 > 0) {
-        player1.receiveGarbage(toP1);
-    }
-}
-
-Action Game::mapKeyP1(char key) {
-    switch (key) {
-        case 'a': case 'A': return Action::LEFT;
-        case 'd': case 'D': return Action::RIGHT;
-        case 'w': case 'W': return Action::ROTATE_CW;
-        case 'q': case 'Q': return Action::ROTATE_CCW;
-        case 's': case 'S': return Action::SOFT_DROP;
-        case 'x': case 'X': return Action::HARD_DROP;
-        default: return Action::NONE;
-    }
-}
-
-Action Game::mapKeyP2(char key) {
-    switch (key) {
-        case 'j': case 'J': return Action::LEFT;
-        case 'l': case 'L': return Action::RIGHT;
-        case 'i': case 'I': return Action::ROTATE_CW;
-        case 'u': case 'U': return Action::ROTATE_CCW;
-        case 'k': case 'K': return Action::SOFT_DROP;
-        case 'm': case 'M': return Action::HARD_DROP;
-        default: return Action::NONE;
+        player1->receiveGarbage(toP1);
     }
 }

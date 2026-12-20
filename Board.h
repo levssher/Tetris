@@ -27,9 +27,14 @@ public:
     // like any other full row (used when a Laser lands).
     void fillRowByLaser(const Point& laser);
 
-    // Empties the cell at this screen position, on the grid and on the screen.
+    // Empties the cell at this screen position (the grid only, nothing is drawn).
     // Returns false (and does nothing) if the position is outside the board.
     bool clearCell(const Point& p);
+
+    // Is this grid cell (row 0 is the top row, column 0 the left one) filled with a block?
+    bool isFilled(int row, int col) const {
+        return !grid[row][col].isEmpty();
+    }
     bool hasActiveGarbageLines() const;
 
     // Pushes existing blocks up by `count` rows and inserts `count` garbage lines

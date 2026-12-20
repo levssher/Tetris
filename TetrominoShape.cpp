@@ -76,3 +76,7 @@ void TetrominoShape::rotate(bool clockwise) {
         points_vec[i].setPosition(newX, newY);
     }
 }
+
+Shape* TetrominoShape::clone() const {
+    return new TetrominoShape(*this);   // the copy constructor, called where the exact type is known
+}

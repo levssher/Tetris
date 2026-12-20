@@ -4,7 +4,7 @@ project(Tetris)
 set(CMAKE_CXX_STANDARD 20)
 
 # Everything except main.cpp: shared by the game and by the unit tests.
-set(GAME_SOURCES Point.cpp Screen.cpp Shape.cpp TetrominoShape.cpp Drill.cpp Laser.cpp Board.cpp Player.cpp Game.cpp Menu.cpp)
+set(GAME_SOURCES Point.cpp Screen.cpp Shape.cpp TetrominoShape.cpp Drill.cpp Laser.cpp Board.cpp Player.cpp HumanPlayer.cpp ComputerPlayer.cpp Game.cpp Menu.cpp)
 
 add_executable(Tetris main.cpp ${GAME_SOURCES})
 
