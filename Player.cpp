@@ -75,7 +75,7 @@ void Player::drawStats() const {
 // add the points, repaint if rows moved, then bring in the next piece.
 void Player::lockPiece() {
     board.lock(*shape);
-    shape->superBehaviour(board);
+    shape->activateLaser(board);
     int cleared = board.clearFullLines();
     if (cleared > 0) {
         linesCleared += cleared;
@@ -87,16 +87,12 @@ void Player::lockPiece() {
     spawnShape();
 }
 
-// A piece that rests on something either locks, or (a Drill that landed on a block)
-// starts drilling. A Drill that lands on the floor has nothing to drill, so it locks.
+// A piece that rests on something locks. A Drill never locks: it starts drilling, and
+// drillStep() makes it disappear once there is nothing left below it (on the floor too).
 void Player::landPiece() {
     if (shape->drillsDown()) {
-        Point below = shape->getPoint(0);
-        below.move(Direction::DOWN);
-        if (board.hasBlockAt(below)) {
-            drilling = true;
-            return;
-        }
+        drilling = true;
+        return;
     }
     lockPiece();
 }

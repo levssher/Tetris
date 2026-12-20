@@ -55,32 +55,69 @@ TEST(LineClear, FullRowIsRemovedAndBlocksAboveDrop) {
 }
 
 
-// A Drill is a single square at the position it was created in, and rotating it changes nothing.
-TEST(SpecialBlocks, DrillIsOneSquareAndDoesNotRotate) {
-    Drill drill(5, 3);
+// A hard drop is worth 20 points, and the Drill lands where it stops falling. On blocks it
+// drills its column: one block removed per step, the other columns stay.
+TEST(SpecialBlocks, DrillTest) {
+    EXPECT_EQ(Player::HARD_DROP_POINTS, 20);
 
-    EXPECT_EQ(drill.getSize(), 1);
-    EXPECT_EQ(drill.getPoint(0).getX(), 5);
-    EXPECT_EQ(drill.getPoint(0).getY(), 3);
+    Board board(0, 0);
+    TetrominoShape s1(PieceType::I, 0, 19);
+    TetrominoShape s2(PieceType::I, 0, 18);
+    TetrominoShape s3(PieceType::I, 0, 17);
+    board.lock(s1);
+    board.lock(s2);
+    board.lock(s3);
+    //Creates a grid with rows 17-19 blocked in cols 0-3
 
-    drill.rotate(true);
-    drill.rotate(false);
+    Drill drill(3, 0);
+    while (board.canPlace(drill, Direction::DOWN)) {   // the hard drop
+        drill.move(Direction::DOWN);
+    }
+    EXPECT_EQ(drill.getPoint(0).getY(), 16);   // it stopped on top of column 3
+    EXPECT_TRUE(drill.drillsDown());
 
-    EXPECT_EQ(drill.getPoint(0).getX(), 5);
-    EXPECT_EQ(drill.getPoint(0).getY(), 3);
+    //every step removes the block below it and moves into its place
+    for (int row = 17; row < Board::ROWS; ++row) {
+        Point below = drill.getPoint(0);
+        below.move(Direction::DOWN);
+        EXPECT_TRUE(board.clearCell(below));
+        drill.move(Direction::DOWN);
+        EXPECT_FALSE(board.isBlocked(Point(3, row)));
+    }
+
+    //column 3 is empty, cols 0-2 are untouched
+    for (int row = 17; row < Board::ROWS; ++row) {
+        for (int col = 0; col < 4; ++col) {
+            EXPECT_EQ(board.isBlocked(Point(col, row)), col != 3);
+        }
+    }
+
+    //the drill is on the floor, nothing below it: it disappears and nothing was locked
+    Point below = drill.getPoint(0);
+    below.move(Direction::DOWN);
+    EXPECT_FALSE(board.clearCell(below));
 }
 
-// A Laser is a single square too; it does not rotate, but it falls like any other piece.
-TEST(SpecialBlocks, LaserIsOneSquareAndFalls) {
-    Laser laser(7, 0);
+// A Laser fills the whole row it lands on, so that row is cleared like a full row:
+TEST(SpecialBlocks, LaserTest) {
+    Board board(0, 0);
+    TetrominoShape o(PieceType::O, 8, 18);
+    board.lock(o);
+    //Creates a grid with 4 points: cols 8 and 9 on rows 18 and 19
 
-    EXPECT_EQ(laser.getSize(), 1);
+    Laser laser(3, 0);
+    while (board.canPlace(laser, Direction::DOWN)) {   // the hard drop
+        laser.move(Direction::DOWN);
+    }
+    EXPECT_EQ(laser.getPoint(0).getY(), 19);
+    board.lock(laser);
+    laser.activateLaser(board);
 
-    laser.rotate(true);
-    EXPECT_EQ(laser.getPoint(0).getX(), 7);
-    EXPECT_EQ(laser.getPoint(0).getY(), 0);
+    //the laser filled all of row 19
+    for (int col = 0; col < Board::COLS; ++col) {
+        EXPECT_TRUE(board.isBlocked(Point(col, 19)));
+    }
 
-    laser.move(Direction::DOWN);
-    EXPECT_EQ(laser.getPoint(0).getX(), 7);
-    EXPECT_EQ(laser.getPoint(0).getY(), 1);
+    EXPECT_EQ(board.clearFullLines(), 1);
+
 }

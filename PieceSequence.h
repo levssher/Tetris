@@ -8,7 +8,7 @@
 // so both players get the same pieces in the same order, at their own pace.
 class PieceSequence {
     static constexpr int TETROMINO_TYPES = 7;   // I, O, T, S, Z, J, L (the first values of PieceType)
-    static constexpr int DRILL_PERCENT = 30;     // chance that a piece is a Drill
+    static constexpr int DRILL_PERCENT = 4;     // chance that a piece is a Drill
     static constexpr int LASER_PERCENT = 6;     // chance that a piece is a Laser
     static constexpr int PERCENT = 100;
 

@@ -9,6 +9,6 @@ Laser::Laser(int x, int y) : Shape(SYMBOL) {
 void Laser::rotate(bool /*clockwise*/) {
 }
 
-void Laser::superBehaviour(Board& board) {
+void Laser::activateLaser(Board& board) {
     board.fillRowByLaser(points_vec[0]);
 }
