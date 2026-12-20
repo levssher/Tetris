@@ -6,7 +6,8 @@
 //
 // For every new piece it plans once: it tries each rotation and each column on a copy of
 // the board and keeps the placement whose board scores best. Then, every tick, it sends
-// one action towards that plan: rotate, move sideways, and finally drop.
+// one action towards that plan: rotate, then move sideways. It never drops the piece,
+// gravity does, so the computer is not faster than a human.
 class ComputerPlayer : public Player {
     // How much each measure of a board counts in its score (a measure of "how healthy").
     // Taller stacks, holes and bumpy surfaces are bad; cleared lines are good.

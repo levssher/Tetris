@@ -24,13 +24,13 @@ void ComputerPlayer::think() {
         return;
     }
 
+    // Once the piece is in its column the computer waits: it only falls with gravity, the
+    // computer never drops it (so it is not faster than a human who does not drop either).
     int x = leftmostX(getShape());
     if (x > targetX) {
         handleAction(Action::LEFT);
     } else if (x < targetX) {
         handleAction(Action::RIGHT);
-    } else {
-        handleAction(Action::HARD_DROP);
     }
 }
 
