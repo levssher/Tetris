@@ -20,7 +20,9 @@ class Player {
     Board board;
     PieceSequence& sequence;   // shared with the other player
     std::size_t nextIndex;     // this player's own position in the sequence
+    PieceType pieceType;       // which piece the falling one is
     Shape* shape;              // the falling piece, owned by this player
+    int piecesSpawned = 1;     // how many pieces this player has received so far
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 5x3 "Next" box interior on screen
@@ -42,7 +44,6 @@ class Player {
     void spawnShape();
     void drawNextPreview();
     void drawStats() const;
-    static Shape* createShape(PieceType type, int x, int y);
 
 public:
     static constexpr int HARD_DROP_POINTS = 20;
@@ -85,4 +86,13 @@ protected:
     const Shape& getShape() const {
         return *shape;
     }
+    PieceType getPieceType() const {   // the type of the falling piece
+        return pieceType;
+    }
+    int getPieceCount() const {        // goes up by one with every new piece
+        return piecesSpawned;
+    }
+
+    // Builds a new piece of this type. The caller owns it and must delete it.
+    static Shape* createShape(PieceType type, int x, int y);
 };

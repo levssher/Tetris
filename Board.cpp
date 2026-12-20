@@ -70,8 +70,6 @@ bool Board::clearCell(const Point& p) {
         return false;
     }
     grid[row][col] = Cell();   // an empty cell
-    gotoxy(offsetX + col, offsetY + row);
-    std::cout << ' ' << std::flush;
     return true;
 }
 
