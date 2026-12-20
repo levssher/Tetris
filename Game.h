@@ -18,8 +18,8 @@ class Game {
 
     Screen screen;
     PieceSequence sequence;   // declared before the players, which keep a reference to it
-    Player player1;
-    Player player2;
+    Player* player1;   // owned by the game: a human or a computer
+    Player* player2;
     int tick = 0;
     bool gameOver = false;
     bool paused = false;
@@ -27,20 +27,19 @@ class Game {
     void handleInput();
     void updateGravity();
     void deliverGarbage();
-    static Action mapKeyP1(char key);
-    static Action mapKeyP2(char key);
 
 public:
     enum class Result { Paused, Finished };   // Paused: ESC pressed (can resume). Finished: a player died.
     enum class Winner { Player1, Player2, Tie };
 
     Game();
+    ~Game();
     Game(const Game&) = delete;            // players hold a reference to this->sequence, not allowed copy constructor
     Game& operator=(const Game&) = delete; // neither = allowed
     Result run();
     Winner getWinner() const;   // used once run() returned Finished
-    int getScore1() const { return player1.getScore(); }
-    int getScore2() const { return player2.getScore(); }
-    int getLines1() const { return player1.getLinesCleared(); }
-    int getLines2() const { return player2.getLinesCleared(); }
+    int getScore1() const { return player1->getScore(); }
+    int getScore2() const { return player2->getScore(); }
+    int getLines1() const { return player1->getLinesCleared(); }
+    int getLines2() const { return player2->getLinesCleared(); }
 };
