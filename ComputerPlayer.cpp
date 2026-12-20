@@ -24,8 +24,7 @@ void ComputerPlayer::think() {
         return;
     }
 
-    // Once the piece is in its column the computer waits: it only falls with gravity, the
-    // computer never drops it (so it is not faster than a human who does not drop either).
+    // In its column the piece just waits: only gravity drops it, never the computer.
     int x = leftmostX(getShape());
     if (x > targetX) {
         handleAction(Action::LEFT);
@@ -73,7 +72,7 @@ void ComputerPlayer::planPlacement() {
         }
     }
 
-    if (!found) {   // nothing fits: just drop the piece where it is
+    if (!found) {   // nothing fits: leave the piece where it is
         rotationsLeft = 0;
         targetX = leftmostX(getShape());
     }
@@ -96,16 +95,8 @@ bool ComputerPlayer::rotateOnce() {
     return false;
 }
 
-// A copy of the falling piece, rotated; it is built at the position of the current piece.
 Shape* ComputerPlayer::makeRotatedCopy(int rotations) const {
-    const Shape& current = getShape();
-    int top = current.getPoint(0).getY();
-    for (int i = 1; i < current.getSize(); ++i) {
-        if (current.getPoint(i).getY() < top) {
-            top = current.getPoint(i).getY();
-        }
-    }
-    Shape* copy = createShape(getPieceType(), leftmostX(current), top);
+    Shape* copy = getShape().clone();
     for (int i = 0; i < rotations; ++i) {
         copy->rotate(true);
     }

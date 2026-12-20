@@ -8,5 +8,6 @@ class Drill : public Shape {
 public:
     Drill(int x, int y);
     void rotate(bool clockwise) override;
+    Shape* clone() const override;
     bool drillsDown() const override;   // after landing on a block it drills down through the column
 };

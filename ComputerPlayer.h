@@ -1,34 +1,27 @@
 #pragma once
 #include "Player.h"
 
-// A player controlled by the program: it sends actions through handleAction, exactly like
-// the keys of a human do. The levels (best, good, novice) will derive from this class.
-//
-// For every new piece it plans once: it tries each rotation and each column on a copy of
-// the board and keeps the placement whose board scores best. Then, every tick, it sends
-// one action towards that plan: rotate, then move sideways. It never drops the piece,
-// gravity does, so the computer is not faster than a human.
+// A player run by the program: it plans each piece, then sends one action per tick (like a key).
+// It never drops the piece, gravity does. The levels (best, good, novice) will derive from it.
 class ComputerPlayer : public Player {
-    // How much each measure of a board counts in its score (a measure of "how healthy").
-    // Taller stacks, holes and bumpy surfaces are bad; cleared lines are good.
+    // Weights of the four board measures: height, holes and bumpiness are bad, cleared lines good.
     static constexpr double HEIGHT_WEIGHT = -0.51;
     static constexpr double LINES_WEIGHT = 0.76;
     static constexpr double HOLES_WEIGHT = -0.36;
     static constexpr double BUMPINESS_WEIGHT = -0.18;
-    static constexpr int ROTATIONS = 4;   // a piece looks the same again after 4 rotations
-    static constexpr int MAX_LOWERING = 3;   // a rotated piece may need to fall a few rows to fit
+    static constexpr int ROTATIONS = 4;   // a piece repeats after 4 rotations
+    static constexpr int MAX_LOWERING = 3;   // rows a rotated copy may fall to fit
 
     int plannedPiece = 0;   // getPieceCount() of the piece the current plan is for
     int rotationsLeft = 0;  // rotations still to send for the current piece
     int targetX = 0;        // screen column the left side of the piece should reach
 
     void planPlacement();
-    // The score of dropping the current piece rotated `rotations` times and moved `shift`
-    // columns (negative = left) from where it is now.
+    // Score of the board after dropping the piece rotated `rotations` times and moved `shift`
+    // columns (negative = left).
     double scorePlacement(int rotations, int shift) const;
-    // A copy of the falling piece rotated `rotations` times. Near the top a rotated piece can
-    // stick out of the board, so the copy is lowered until it fits (a real piece gets there
-    // by falling). The caller deletes it.
+    // A rotated copy of the falling piece, lowered until it fits (near the top a turn can stick
+    // out of the board). The caller deletes it.
     Shape* makeRotatedCopy(int rotations) const;
     bool rotateOnce();   // sends a rotation; true if the piece really turned
     static int leftmostX(const Shape& shape);

@@ -12,3 +12,7 @@ void Laser::rotate(bool /*clockwise*/) {
 void Laser::activateLaser(Board& board) {
     board.fillRowByLaser(points_vec[0]);
 }
+
+Shape* Laser::clone() const {
+    return new Laser(*this);   // the copy constructor, called where the exact type is known
+}

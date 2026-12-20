@@ -15,4 +15,5 @@ class TetrominoShape : public Shape {
 public:
     TetrominoShape(PieceType t, int x, int y);
     void rotate(bool clockwise) override;
+    Shape* clone() const override;
 };

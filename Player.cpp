@@ -10,8 +10,7 @@ Player::Player(int boardX, int boardY, PieceSequence& seq)
     : board(boardX, boardY),
       sequence(seq),
       nextIndex(1),
-      pieceType(seq.at(0)),
-      shape(createShape(pieceType, boardX + SPAWN_OFFSET_X, boardY)),
+      shape(createShape(seq.at(0), boardX + SPAWN_OFFSET_X, boardY)),
       spawnX(boardX + SPAWN_OFFSET_X),
       spawnY(boardY),
       previewX(boardX + PREVIEW_OFFSET_X),
@@ -273,8 +272,7 @@ bool Player::tryRotate(bool clockwise) {
 
 void Player::spawnShape() {
     delete shape;
-    pieceType = sequence.at(nextIndex++);
-    shape = createShape(pieceType, spawnX, spawnY);
+    shape = createShape(sequence.at(nextIndex++), spawnX, spawnY);
     ++piecesSpawned;
     if (!board.canPlace(*shape)) {
         alive = false;

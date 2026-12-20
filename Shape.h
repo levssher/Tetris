@@ -20,6 +20,10 @@ public:
     void move(Direction dir = Direction::DOWN);
     virtual void rotate(bool clockwise) = 0;
 
+    // A copy of this piece (same kind, place and orientation); a base pointer cannot copy itself.
+    // The caller owns the result and must delete it.
+    virtual Shape* clone() const = 0;
+
     //used for drill block
     virtual bool drillsDown() const {
         return false;
