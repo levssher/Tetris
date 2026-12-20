@@ -27,9 +27,6 @@ public:
     // like any other full row (used when a Laser lands).
     void fillRowByLaser(const Point& laser);
 
-    // Is there a locked block at this screen position? (false outside the board)
-    bool hasBlockAt(const Point& p) const;
-
     // Empties the cell at this screen position, on the grid and on the screen.
     // Returns false (and does nothing) if the position is outside the board.
     bool clearCell(const Point& p);

@@ -63,12 +63,6 @@ void Board::fillRowByLaser(const Point& laser) {
     }
 }
 
-bool Board::hasBlockAt(const Point& p) const {
-    int col = p.getX() - offsetX;
-    int row = p.getY() - offsetY;
-    return col >= 0 && col < COLS && row >= 0 && row < ROWS && !grid[row][col].isEmpty();
-}
-
 bool Board::clearCell(const Point& p) {
     int col = p.getX() - offsetX;
     int row = p.getY() - offsetY;
