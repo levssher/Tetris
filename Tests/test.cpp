@@ -4,6 +4,7 @@
 #include "TetrominoShape.h"
 #include "Drill.h"
 #include "Laser.h"
+#include "BestComputer.h"
 
 
 // Test Player::pointsForLines: 1 line -> 100, 2 -> 300, 3 -> 500, 4 -> 800.
@@ -115,4 +116,35 @@ TEST(SpecialBlocks, LaserTest) {
 
     EXPECT_EQ(board.clearFullLines(), 1);
 
+}
+
+// The computer gets an O and must drop it in the right corner, where it clears the bottom row.
+TEST(ComputerMove, OPieceClearsTheRowInTheRightCorner) {
+    Board board(0, 0);
+    board.lock(TetrominoShape(PieceType::I, 0, 19));
+    board.lock(TetrominoShape(PieceType::I, 4, 19));
+    //Creates a grid with row 19 blocked in cols 0-7
+
+    PieceSequence sequence({PieceType::O});
+    BestComputer computer(0, 0, sequence);
+    computer.setBoard(board);
+    Board after = computer.boardAfterMove();
+
+    //row 19 was cleared, only the upper half of the O is left in cols 8 and 9
+    for (int col = 0; col < Board::COLS; ++col) {
+        EXPECT_EQ(after.isFilled(19, col), col >= 8);
+        EXPECT_FALSE(after.isFilled(18, col));
+    }
+}
+
+// A hole is an empty cell with a block above it. Drilling a column removes its hole.
+TEST(ComputerMove, HolesAreCountedAndDrilledAway) {
+    Board board(0, 0);
+    board.lock(TetrominoShape(PieceType::I, 0, 18));
+    //Creates a grid with row 18 blocked in cols 0-3, so row 19 has 4 holes
+    EXPECT_EQ(ComputerPlayer::holes(board), 4);
+
+    Drill drill(3, 17);
+    drill.onLanding(board);
+    EXPECT_EQ(ComputerPlayer::holes(board), 3);
 }

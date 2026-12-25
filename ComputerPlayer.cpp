@@ -156,6 +156,16 @@ Shape* ComputerPlayer::makeRotatedCopy(int rotations) const {
 }
 
 double ComputerPlayer::scorePlacement(int rotations, int shift) const {
+    Board copy = getBoard();   // try it on a copy: the real board stays untouched
+    int lines = dropPiece(rotations, shift, copy);
+    double score = scoreBoard(copy, lines);
+    if (getPieceType() == PieceType::DRILL) {   // aim it at covered holes
+        score += DRILLED_HOLE_BONUS * (holes(getBoard()) - holes(copy));
+    }
+    return score;
+}
+
+int ComputerPlayer::dropPiece(int rotations, int shift, Board& target) const {
     Shape* piece = makeRotatedCopy(rotations);
     for (int i = 0; i < shift; ++i) {
         piece->move(Direction::RIGHT);
@@ -163,27 +173,31 @@ double ComputerPlayer::scorePlacement(int rotations, int shift) const {
     for (int i = 0; i > shift; --i) {
         piece->move(Direction::LEFT);
     }
-    while (getBoard().canPlace(*piece, Direction::DOWN)) {
+    while (target.canPlace(*piece, Direction::DOWN)) {
         piece->move(Direction::DOWN);
     }
 
-    Board copy = getBoard();   // try it on a copy: the real board stays untouched
-    // the same landing the real game runs, but on the copy
-    LandResult result = piece->onLanding(copy);
+    // the same landing the real game runs
+    LandResult result = piece->onLanding(target);
     while (result == LandResult::KEEP_GOING) {
-        result = piece->onLanding(copy);
+        result = piece->onLanding(target);
     }
     if (result == LandResult::LOCK) {
-        copy.lock(*piece);
+        target.lock(*piece);
     }
     delete piece;
+    return target.clearFullLines();
+}
 
-    int lines = copy.clearFullLines();
-    double score = scoreBoard(copy, lines);
-    if (getPieceType() == PieceType::DRILL) {   // aim it at covered holes
-        score += DRILLED_HOLE_BONUS * (holes(getBoard()) - holes(copy));
-    }
-    return score;
+Board ComputerPlayer::boardAfterMove() {
+    planPlacement();
+    Shape* turned = makeRotatedCopy(rotationsLeft);
+    int shift = targetX - leftmostX(*turned);
+    delete turned;
+
+    Board after = getBoard();
+    dropPiece(rotationsLeft, shift, after);
+    return after;
 }
 
 int ComputerPlayer::leftmostX(const Shape& shape) {

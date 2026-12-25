@@ -59,6 +59,9 @@ public:
     virtual void handleKey(char key) = 0;   // a key was pressed on the keyboard
     virtual void think() = 0;               // once per tick: the chance to send an action
 
+    void setBoard(const Board& newBoard) {   // start from a prepared board (used by the tests)
+        board = newBoard;
+    }
     void draw();
     void beginTick();
     void stepGravity();

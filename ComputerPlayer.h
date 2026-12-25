@@ -24,6 +24,8 @@ class ComputerPlayer : public Player {
     // Score of the board after dropping the piece rotated `rotations` times and moved `shift`
     // columns (negative = left).
     double scorePlacement(int rotations, int shift) const;
+    // Drops that placement on `target` (a copy of the board) and returns the lines it cleared.
+    int dropPiece(int rotations, int shift, Board& target) const;
     // A rotated copy of the falling piece, lowered (if the piece can fall) until it fits: near the
     // top a turn can stick out of the board. The caller deletes it.
     Shape* makeRotatedCopy(int rotations) const;
@@ -37,7 +39,6 @@ class ComputerPlayer : public Player {
     static int leftmostX(const Shape& shape);
     static int columnHeight(const Board& board, int col);
     static int aggregateHeight(const Board& board);
-    static int holes(const Board& board);
     static int bumpiness(const Board& board);
     static double scoreBoard(const Board& board, int linesCleared);
 
@@ -53,6 +54,10 @@ protected:
 
 public:
     ComputerPlayer(int boardX, int boardY, PieceSequence& seq);
+
+    static int holes(const Board& board);
+    // Plans the falling piece and returns the board as it will look after that move.
+    Board boardAfterMove();
 
     void handleKey(char key) override;   // the keyboard means nothing to a computer
     void think() override;               // called every tick; sends the next action
