@@ -15,9 +15,7 @@ bool Board::isBlocked(const Point& p) const {
     return !grid[row][col].isEmpty() ; // hit a landed piece
 }
 
-// Asks "would the shape fit after one step in direction dir?" without moving the shape:
-// each point is copied, the copy is moved, and the copy is checked. With STAY (the default)
-// it asks whether the shape fits exactly where it is.
+// Checks moved copies of the points, so the shape itself does not move.
 bool Board::canPlace(const Shape& s, Direction dir) const {
     for (int i = 0; i < s.getSize(); ++i) {
         Point p = s.getPoint(i);

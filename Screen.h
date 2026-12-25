@@ -2,7 +2,6 @@
 
 class Screen {
 public:
-    static constexpr int MAX_X = 80;
     static constexpr int MAX_Y = 25;
 
 private:

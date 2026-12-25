@@ -16,10 +16,6 @@ private:
     // One tick = one pass of the game loop: both players act in the same step, so the game stays fair and in sync.
     static constexpr int TICK_MS = 50;
     static constexpr int GRAVITY_TICKS = 5;
-    static constexpr char ESC_KEY = 27;
-    static constexpr int WIN_KEY_PREFIX = 224;   // first code of an arrow/function key on Windows
-    static constexpr int CSI_FINAL_MIN = 0x40;   // an ANSI "ESC [" sequence ends with a byte in this range
-    static constexpr int CSI_FINAL_MAX = 0x7E;
 
     Screen screen;
     PieceSequence sequence;   // declared before the players, which keep a reference to it

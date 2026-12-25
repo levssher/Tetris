@@ -2,8 +2,7 @@
 #include "Player.h"
 
 // A player run by the program: it plans each piece, then sends one action per tick (like a key).
-// Abstract: each level (BestComputer, GoodComputer, NoviceComputer) says how often it hard
-// drops and how often it makes a random placement. Otherwise gravity does the dropping.
+// Abstract: each level says how often it hard drops and how often it places randomly.
 class ComputerPlayer : public Player {
     // Weights of the four board measures: height, holes and bumpiness are bad, cleared lines good.
     static constexpr double HEIGHT_WEIGHT = -0.51;
@@ -11,25 +10,29 @@ class ComputerPlayer : public Player {
     static constexpr double HOLES_WEIGHT = -0.36;
     static constexpr double BUMPINESS_WEIGHT = -0.18;
     static constexpr int ROTATIONS = 4;   // a piece repeats after 4 rotations
+    static constexpr int CCW_ROTATIONS = 3;   // 3 clockwise turns = 1 counterclockwise turn
     static constexpr int MAX_LOWERING = 3;   // rows a rotated copy may fall to fit
 
     int plannedPiece = 0;   // getPieceCount() of the piece the current plan is for
-    int rotationsLeft = 0;  // rotations still to send for the current piece
+    int rotationsLeft = 0;  // clockwise turns still needed (CCW_ROTATIONS: one turn the other way)
     int targetX = 0;        // screen column the left side of the piece should reach
+    bool randomPlacement = false;   // pick any reachable placement instead of the best one
 
-    // randomChoice: pick any reachable rotation and column instead of the best one.
-    void planPlacement(bool randomChoice);
+    // Chooses rotationsLeft and targetX, starting from where the piece is now.
+    void planPlacement();
     // Score of the board after dropping the piece rotated `rotations` times and moved `shift`
     // columns (negative = left).
     double scorePlacement(int rotations, int shift) const;
-    // A rotated copy of the falling piece, lowered until it fits (near the top a turn can stick
-    // out of the board). The caller deletes it.
+    // A rotated copy of the falling piece, lowered (if the piece can fall) until it fits: near the
+    // top a turn can stick out of the board. The caller deletes it.
     Shape* makeRotatedCopy(int rotations) const;
     // True if turning the piece `rotations` times gives the same piece as some smaller number of
     // turns (a square or the O looks the same after every turn).
     bool repeatsEarlierRotation(int rotations) const;
     static bool sameCells(const Shape& a, const Shape& b);
-    bool rotateOnce();   // sends a rotation; true if the piece really turned
+    // Sends the next turn. If the piece really turned, updates rotationsLeft and returns true.
+    bool rotateOnce();
+    bool canTurnSoon() const;   // the next turn fits, here or a few rows lower
     static int leftmostX(const Shape& shape);
     static int columnHeight(const Board& board, int col);
     static int aggregateHeight(const Board& board);

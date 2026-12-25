@@ -1,5 +1,6 @@
 #include "Menu.h"
 #include "Colors.h"
+#include "Keyboard.h"
 #include <iostream>
 
 using std::cout;
@@ -45,8 +46,8 @@ bool Menu::askLevel(const char* who, Game::PlayerKind& level) const {
     cout << std::flush;
 
     while (true) {
-        int raw = get_single_char();
-        if (raw == -1 || raw == ESC_KEY) {
+        int raw = Keyboard::readKey();
+        if (raw == Keyboard::END_OF_INPUT || raw == Keyboard::ESC_KEY) {
             return false;
         }
         if (raw == '1') {
@@ -100,10 +101,10 @@ void Menu::playCurrentGame() {
         gotoxy(22, 16);
         cout << "Press any key to return to the menu";
         cout << std::flush;
-        while (check_kbhit()) {   // drop keys still queued from the game
-            get_single_char();
+        while (check_kbhit() && Keyboard::readKey() != Keyboard::END_OF_INPUT) {
+            // drop keys still queued from the game
         }
-        get_single_char();
+        Keyboard::readKey();
         delete game;
         game = nullptr;
     }
@@ -157,18 +158,23 @@ void Menu::showInstructions() const {
     gotoxy(5, 18);
     cout << "Against the computer you play on the left with Player 1 keys.";
 
-    gotoxy(22, 20);
+    gotoxy(5, 19);
+    cout << "DRILL (V): drills its column to the floor, no steering after it hits.";
+    gotoxy(5, 20);
+    cout << "LASER (single *): clears the row it lands on, sends no garbage.";
+
+    gotoxy(22, 22);
     cout << "Press any key to return to the menu";
     cout << std::flush;
-    get_single_char();
+    Keyboard::readKey();
 }
 
 void Menu::run() {
     bool exitRequested = false;
     while (!exitRequested) {
         showMainMenu();
-        int raw = get_single_char();
-        if (raw == -1) {
+        int raw = Keyboard::readKey();
+        if (raw == Keyboard::END_OF_INPUT) {
             break;
         }
         char key = static_cast<char>(raw);

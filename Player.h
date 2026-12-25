@@ -19,10 +19,8 @@ class Player {
 
     Board board;
     PieceSequence& sequence;   // shared with the other player
-    std::size_t nextIndex;     // this player's own position in the sequence
+    std::size_t nextIndex;     // index of the "Next" piece = how many pieces were received so far
     Shape* shape;              // the falling piece, owned by this player
-    int piecesSpawned = 1;     // how many pieces this player has received so far
-    bool special = false;      // the falling piece is a Drill or a Laser
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 5x3 "Next" box interior on screen
@@ -87,9 +85,10 @@ protected:
         return *shape;
     }
     int getPieceCount() const {        // goes up by one with every new piece
-        return piecesSpawned;
+        return static_cast<int>(nextIndex);
     }
     bool isSpecialPiece() const {      // the falling piece is a Drill or a Laser
-        return special;
+        PieceType type = sequence.at(nextIndex - 1);
+        return type == PieceType::DRILL || type == PieceType::LASER;
     }
 };

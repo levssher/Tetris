@@ -15,6 +15,8 @@ private:
     int activeGarbageGap1 = -1;
     int activeGarbageGap2 = -1;
 
+    bool hasActiveGarbageLines() const;
+
 public:
     Board(int x, int y);
     bool isBlocked(const Point& p) const;
@@ -23,7 +25,7 @@ public:
     void draw() const;
     int clearFullLines();
 
-    // Fills the whole row that `from` landed on, so that clearFullLines() removes it
+    // Fills the whole row that `laser` landed on, so that clearFullLines() removes it
     // like any other full row (used when a Laser lands).
     void fillRowByLaser(const Point& laser);
 
@@ -35,11 +37,9 @@ public:
     bool isFilled(int row, int col) const {
         return !grid[row][col].isEmpty();
     }
-    bool hasActiveGarbageLines() const;
 
-    // Pushes existing blocks up by `count` rows and inserts `count` garbage lines
-    // at the bottom, each with 8 solid blocks and 2 empty gap columns (`gap1`, `gap2`).
-    // Returns false if any locked block is pushed above the top boundary (top-out).
+    // Pushes the blocks up and inserts `count` garbage lines at the bottom, empty only in columns
+    // `gap1` and `gap2`. Returns false if a block is pushed above the top (top-out).
     bool addGarbageLines(int count, int gap1, int gap2);
 
     // Same as above, reusing the active garbage gap columns if any garbage lines

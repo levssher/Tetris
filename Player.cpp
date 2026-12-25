@@ -117,32 +117,13 @@ void Player::receiveGarbage(int count) {
         return;
     }
 
-    bool survived = board.addGarbageLines(count);
-    if (!survived) {
-        alive = false;
-        board.draw();
-        return;
-    }
-
-    // If rising blocks now overlap the falling piece, lift it just enough to clear them.
-    int lifted = 0;
-    while (!board.canPlace(*shape) && lifted < count) {
-        bool atTop = false;
-        for (int i = 0; i < shape->getSize(); ++i) {
-            if (shape->getPoint(i).getY() <= spawnY) {
-                atTop = true;
-                break;
-            }
+    // One line at a time: a piece hit by the rising blocks goes up with them, never under them.
+    for (int i = 0; i < count && alive; ++i) {
+        alive = board.addGarbageLines(1);
+        if (alive && !board.canPlace(*shape)) {
+            shape->move(Direction::UP);
+            alive = board.canPlace(*shape);   // false if it was pushed out of the top
         }
-        if (atTop) {
-            break;
-        }
-        shape->move(Direction::UP);
-        ++lifted;
-    }
-
-    if (!board.canPlace(*shape)) {
-        alive = false;
     }
 
     board.draw();
@@ -151,9 +132,7 @@ void Player::receiveGarbage(int count) {
     }
 }
 
-// The piece being held is sequence[nextIndex - 1], so the preview is sequence[nextIndex].
-// at() creates that piece if this player is the first to need it, which keeps the shared
-// sequence exactly one piece ahead of the fastest player.
+// The falling piece is sequence[nextIndex - 1], so the preview is sequence[nextIndex].
 void Player::drawNextPreview() {
     for (int row = 0; row < PREVIEW_HEIGHT; ++row) {
         gotoxy(previewX, previewY + row);
@@ -221,6 +200,7 @@ void Player::handleAction(Action action) {
             }
             shape->draw();
             score += HARD_DROP_POINTS;
+            drawStats();
             lockedThisTick = true;
             landPiece();
             break;
@@ -250,7 +230,7 @@ bool Player::tryMove(Direction dir) {
 }
 
 bool Player::tryRotate(bool clockwise) {
-    // Same idea: rotating the other way undoes a rotation exactly.
+    // Rotating the other way undoes a rotation exactly, so no copy is needed.
     shape->rotate(clockwise);
     if (board.canPlace(*shape)) {
         shape->rotate(!clockwise);
@@ -265,10 +245,7 @@ bool Player::tryRotate(bool clockwise) {
 
 void Player::spawnShape() {
     delete shape;
-    PieceType type = sequence.at(nextIndex++);
-    special = (type == PieceType::DRILL || type == PieceType::LASER);
-    shape = createShape(type, spawnX, spawnY);
-    ++piecesSpawned;
+    shape = createShape(sequence.at(nextIndex++), spawnX, spawnY);
     if (!board.canPlace(*shape)) {
         alive = false;
     } else {

@@ -158,6 +158,7 @@
   <ClInclude Include="NoviceComputer.h" />
   <ClInclude Include="Drill.h" />
   <ClInclude Include="HumanPlayer.h" />
+  <ClInclude Include="Keyboard.h" />
   <ClInclude Include="Laser.h" />
   <ClInclude Include="PieceType.h" />
  </ItemGroup>

@@ -38,7 +38,7 @@ TEST(LineClear, FullRowIsRemovedAndBlocksAboveDrop) {
     board.lock(s1);
     board.lock(s2);
     board.lock(s3);
-    //Creates a greed with bottom line full and on row 18, 2 points in cols 8 and 9
+    //Creates a grid with bottom line full and on row 18, 2 points in cols 8 and 9
 
     EXPECT_EQ(board.clearFullLines(), 1);
 

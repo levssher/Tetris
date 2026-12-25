@@ -1,4 +1,4 @@
-Tetris Battle - Exercise 1 (C++ 2027A, MTA)
+Tetris Battle - Exercise 2 (C++ 2027A, MTA)
 
 Students:
   1. Lev Sher   - ID: 346537806

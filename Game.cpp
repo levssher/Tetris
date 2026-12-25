@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Console.h"
+#include "Keyboard.h"
 #include "BestComputer.h"
 #include "GoodComputer.h"
 #include "NoviceComputer.h"
@@ -88,40 +89,13 @@ Game::Winner Game::getWinner() const {
 
 void Game::handleInput() {
     while (check_kbhit()) {
-        char key = static_cast<char>(get_single_char());
-
-        if (key == ESC_KEY) {
-            if (check_kbhit()) {
-                int next = get_single_char();
-                if (next == '[') {
-                    // ANSI CSI sequence (e.g. arrow keys): ends at a byte in 0x40..0x7E
-                    while (check_kbhit()) {
-                        int seq = get_single_char();
-                        if (seq >= CSI_FINAL_MIN && seq <= CSI_FINAL_MAX) {
-                            break;
-                        }
-                    }
-                } else if (next == 'O' && check_kbhit()) {
-                    // ANSI SS3 sequence (e.g. F1-F4): one trailing byte
-                    get_single_char();
-                }
-                continue;
-            }
+        int key = Keyboard::readKey();
+        if (key == Keyboard::ESC_KEY || key == Keyboard::END_OF_INPUT) {
             paused = true;
             return;
         }
-
-        // On Windows, arrow/function keys arrive as two codes (a 0 or 224 prefix, then a
-        // scan code such as 'M' for right-arrow). Swallow both so they cannot act as moves.
-        if (key == 0 || static_cast<unsigned char>(key) == WIN_KEY_PREFIX) {
-            if (check_kbhit()) {
-                get_single_char();
-            }
-            continue;
-        }
-
-        player1->handleKey(key);
-        player2->handleKey(key);
+        player1->handleKey(static_cast<char>(key));
+        player2->handleKey(static_cast<char>(key));
     }
 }
 

@@ -4,8 +4,6 @@
 class Menu {
     Game* game = nullptr;            // null = no game exists
 
-    static constexpr char ESC_KEY = 27;
-
     void showMainMenu() const;
     // Asks for a computer level; false if the user backed out with ESC.
     bool askLevel(const char* who, Game::PlayerKind& level) const;
@@ -23,8 +21,8 @@ public:
         delete game;
     }
 
-    Menu(const Menu&) = delete;      // copying would cause a double delete, so we don't allow it
-    Menu& operator=(const Menu&) = delete; //niether this
+    Menu(const Menu&) = delete;      // copying would cause a double delete, so it is not allowed
+    Menu& operator=(const Menu&) = delete;
 
     void run();                      // the main menu loop
 };
