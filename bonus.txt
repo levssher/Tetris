@@ -1,0 +1,18 @@
+Bonus: the computer player hard drops only now and then
+
+What we added
+  The computer player (ComputerPlayer) can use the hard drop, but only every Nth piece,
+  and N depends on the level:
+    BEST    every 10th piece
+    GOOD    every 20th piece
+    NOVICE  never
+  The level only sets one number (hardDropEvery) in the constructor; think() is the same for all.
+
+Why
+  The computer sends one action per game tick, just like a human presses one key, and it
+  always plans the best column for a piece. If it hard dropped every piece, it would place
+  each piece at once, much faster than a human can, and it would be too hard to beat.
+  Letting gravity do most of the dropping keeps the computer's speed close to a human's.
+  An occasional hard drop still gives the stronger levels the extra points, and
+  the difference between the levels is visible: the better the level, the more often it
+  drops.

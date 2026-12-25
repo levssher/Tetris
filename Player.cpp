@@ -75,7 +75,6 @@ void Player::drawStats() const {
 // add the points, repaint if rows moved, then bring in the next piece.
 void Player::lockPiece() {
     board.lock(*shape);
-    shape->activateLaser(board);
     int cleared = board.clearFullLines();
     if (cleared > 0) {
         linesCleared += cleared;
@@ -87,28 +86,24 @@ void Player::lockPiece() {
     spawnShape();
 }
 
-// A piece that rests on something locks. A Drill never locks: it starts drilling, and
-// drillStep() makes it disappear once there is nothing left below it (on the floor too).
+// The piece decides what its landing means (see Shape::onLanding). Called again every cycle
+// while it answers KEEP_GOING.
 void Player::landPiece() {
-    if (shape->drillsDown()) {
-        drilling = true;
-        return;
-    }
-    lockPiece();
-}
-
-// The drill removes the block under it and takes its place. Reaching the floor ends it.
-void Player::drillStep() {
-    Point below = shape->getPoint(0);
-    below.move(Direction::DOWN);
     shape->erase();
-    if (!board.clearCell(below)) {
-        drilling = false;
-        spawnShape();
-        return;
+    LandResult result = shape->onLanding(board);
+    if (result != LandResult::GONE) {
+        shape->draw();
     }
-    shape->move(Direction::DOWN);
-    shape->draw();
+
+    if (result == LandResult::LOCK) {
+        busy = false;
+        lockPiece();
+    } else if (result == LandResult::KEEP_GOING) {
+        busy = true;
+    } else {
+        busy = false;
+        spawnShape();
+    }
 }
 
 int Player::takeOutgoingGarbage() {
@@ -195,7 +190,7 @@ void Player::beginTick() {
 }
 
 void Player::handleAction(Action action) {
-    if (!alive || lockedThisTick || drilling) {   // a drilling Drill cannot be steered
+    if (!alive || lockedThisTick || busy) {   // a drilling Drill cannot be steered
         return;
     }
 
@@ -239,9 +234,7 @@ void Player::stepGravity() {
         return;
     }
 
-    if (drilling) {
-        drillStep();
-    } else if (!tryMove(Direction::DOWN)) {
+    if (busy || !tryMove(Direction::DOWN)) {
         landPiece();
     }
 }

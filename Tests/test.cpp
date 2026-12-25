@@ -74,14 +74,11 @@ TEST(SpecialBlocks, DrillTest) {
         drill.move(Direction::DOWN);
     }
     EXPECT_EQ(drill.getPoint(0).getY(), 16);   // it stopped on top of column 3
-    EXPECT_TRUE(drill.drillsDown());
 
     //every step removes the block below it and moves into its place
     for (int row = 17; row < Board::ROWS; ++row) {
-        Point below = drill.getPoint(0);
-        below.move(Direction::DOWN);
-        EXPECT_TRUE(board.clearCell(below));
-        drill.move(Direction::DOWN);
+        EXPECT_EQ(drill.onLanding(board), LandResult::KEEP_GOING);
+        EXPECT_EQ(drill.getPoint(0).getY(), row);
         EXPECT_FALSE(board.isBlocked(Point(3, row)));
     }
 
@@ -93,9 +90,7 @@ TEST(SpecialBlocks, DrillTest) {
     }
 
     //the drill is on the floor, nothing below it: it disappears and nothing was locked
-    Point below = drill.getPoint(0);
-    below.move(Direction::DOWN);
-    EXPECT_FALSE(board.clearCell(below));
+    EXPECT_EQ(drill.onLanding(board), LandResult::GONE);
 }
 
 // A Laser fills the whole row it lands on, so that row is cleared like a full row:
@@ -110,8 +105,8 @@ TEST(SpecialBlocks, LaserTest) {
         laser.move(Direction::DOWN);
     }
     EXPECT_EQ(laser.getPoint(0).getY(), 19);
+    EXPECT_EQ(laser.onLanding(board), LandResult::LOCK);
     board.lock(laser);
-    laser.activateLaser(board);
 
     //the laser filled all of row 19
     for (int col = 0; col < Board::COLS; ++col) {

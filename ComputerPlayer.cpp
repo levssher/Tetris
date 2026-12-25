@@ -1,8 +1,8 @@
 #include "ComputerPlayer.h"
 #include <vector>
 
-ComputerPlayer::ComputerPlayer(int boardX, int boardY, PieceSequence& seq)
-    : Player(boardX, boardY, seq) {}
+ComputerPlayer::ComputerPlayer(int boardX, int boardY, PieceSequence& seq, int hardDropEvery)
+    : Player(boardX, boardY, seq), hardDropEvery(hardDropEvery) {}
 
 void ComputerPlayer::handleKey(char /*key*/) {
 }
@@ -24,13 +24,14 @@ void ComputerPlayer::think() {
         return;
     }
 
-    // In its column the piece just waits: only gravity drops it, never the computer.
     int x = leftmostX(getShape());
     if (x > targetX) {
         handleAction(Action::LEFT);
     } else if (x < targetX) {
         handleAction(Action::RIGHT);
-    }
+    } else if (hardDropEvery > 0 && getPieceCount() % hardDropEvery == 0) {
+        handleAction(Action::HARD_DROP);   // in its column: only every Nth piece falls at once
+    }   // otherwise it waits and gravity does the dropping
 }
 
 // Tries every rotation and every column the piece can reach, and remembers the best one.
@@ -119,16 +120,13 @@ double ComputerPlayer::scorePlacement(int rotations, int shift) const {
     }
 
     Board copy = getBoard();   // try it on a copy: the real board stays untouched
-    if (piece->drillsDown()) {
-        // a Drill removes every block below it, down to the floor
-        Point below = piece->getPoint(0);
-        below.move(Direction::DOWN);
-        while (copy.clearCell(below)) {
-            below.move(Direction::DOWN);
-        }
-    } else {
+    // the same landing the real game runs, but on the copy
+    LandResult result = piece->onLanding(copy);
+    while (result == LandResult::KEEP_GOING) {
+        result = piece->onLanding(copy);
+    }
+    if (result == LandResult::LOCK) {
         copy.lock(*piece);
-        piece->activateLaser(copy);   // does nothing unless the piece is a Laser
     }
     delete piece;
 

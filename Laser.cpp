@@ -9,8 +9,9 @@ Laser::Laser(int x, int y) : Shape(SYMBOL) {
 void Laser::rotate(bool /*clockwise*/) {
 }
 
-void Laser::activateLaser(Board& board) {
+LandResult Laser::onLanding(Board& board) {
     board.fillRowByLaser(points_vec[0]);
+    return LandResult::LOCK;
 }
 
 Shape* Laser::clone() const {

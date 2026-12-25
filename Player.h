@@ -33,13 +33,12 @@ class Player {
     int outgoingGarbage = 0;
     bool alive = true;
     bool lockedThisTick = false;
-    bool drilling = false;   // a Drill is working its way down: no more input for it
+    bool busy = false;   // the landed piece is still working (a Drill): no more input for it
 
     bool tryMove(Direction dir);
     bool tryRotate(bool clockwise);
     void lockPiece();
-    void landPiece();    // the piece cannot fall further: lock it, or start drilling
-    void drillStep();    // the active Drill goes down one row
+    void landPiece();    // the piece cannot fall further: let it act, then lock or remove it
     void spawnShape();
     void drawNextPreview();
     void drawStats() const;

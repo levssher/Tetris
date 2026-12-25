@@ -2,7 +2,7 @@
 #include "Player.h"
 
 // A player run by the program: it plans each piece, then sends one action per tick (like a key).
-// It never drops the piece, gravity does. The levels (best, good, novice) will derive from it.
+// Only once in a while it hard drops (see hardDropEvery), otherwise gravity does the dropping.
 class ComputerPlayer : public Player {
     // Weights of the four board measures: height, holes and bumpiness are bad, cleared lines good.
     static constexpr double HEIGHT_WEIGHT = -0.51;
@@ -15,6 +15,7 @@ class ComputerPlayer : public Player {
     int plannedPiece = 0;   // getPieceCount() of the piece the current plan is for
     int rotationsLeft = 0;  // rotations still to send for the current piece
     int targetX = 0;        // screen column the left side of the piece should reach
+    int hardDropEvery;      // hard drop every Nth piece; 0 = never
 
     void planPlacement();
     // Score of the board after dropping the piece rotated `rotations` times and moved `shift`
@@ -32,7 +33,12 @@ class ComputerPlayer : public Player {
     static double scoreBoard(const Board& board, int linesCleared);
 
 public:
-    ComputerPlayer(int boardX, int boardY, PieceSequence& seq);
+    // How often each level hard drops. If it always did, it would play too well (see bonus.txt).
+    static constexpr int BEST_HARD_DROP_EVERY = 10;
+    static constexpr int GOOD_HARD_DROP_EVERY = 20;
+    static constexpr int NOVICE_HARD_DROP_EVERY = 0;
+
+    ComputerPlayer(int boardX, int boardY, PieceSequence& seq, int hardDropEvery);
 
     void handleKey(char key) override;   // the keyboard means nothing to a computer
     void think() override;               // called every tick; sends the next action
