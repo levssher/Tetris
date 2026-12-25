@@ -17,3 +17,16 @@ Why
   An occasional hard drop still gives the stronger levels the extra points, and
   the difference between the levels is visible: the better the level, the more often it
   drops.
+
+Tests we added in Exercise 2
+
+The exercise asks for at least 2 more tests. We added 4, all in Tests/test.cpp:
+  SpecialBlocks.DrillTest
+    The Drill removes the blocks of its own column and leaves the other columns as they were.
+  SpecialBlocks.LaserTest
+    The Laser clears the row it lands on.
+  ComputerMove.OPieceClearsTheRowInTheRightCorner
+    The bottom row is full except for the two right columns, and the computer gets an O.
+    It must choose the right corner and clear the row.
+  ComputerMove.HolesAreCountedAndDrilledAway
+    The computer counts the covered holes on the board correctly, and a Drill removes one.
