@@ -87,8 +87,10 @@ protected:
     int getPieceCount() const {        // goes up by one with every new piece
         return static_cast<int>(nextIndex);
     }
+    PieceType getPieceType() const {   // the kind of the falling piece
+        return sequence.at(nextIndex - 1);
+    }
     bool isSpecialPiece() const {      // the falling piece is a Drill or a Laser
-        PieceType type = sequence.at(nextIndex - 1);
-        return type == PieceType::DRILL || type == PieceType::LASER;
+        return getPieceType() == PieceType::DRILL || getPieceType() == PieceType::LASER;
     }
 };

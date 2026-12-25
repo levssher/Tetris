@@ -179,7 +179,11 @@ double ComputerPlayer::scorePlacement(int rotations, int shift) const {
     delete piece;
 
     int lines = copy.clearFullLines();
-    return scoreBoard(copy, lines);
+    double score = scoreBoard(copy, lines);
+    if (getPieceType() == PieceType::DRILL) {   // aim it at covered holes
+        score += DRILLED_HOLE_BONUS * (holes(getBoard()) - holes(copy));
+    }
+    return score;
 }
 
 int ComputerPlayer::leftmostX(const Shape& shape) {

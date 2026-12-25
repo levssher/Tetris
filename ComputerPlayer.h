@@ -9,6 +9,7 @@ class ComputerPlayer : public Player {
     static constexpr double LINES_WEIGHT = 0.76;
     static constexpr double HOLES_WEIGHT = -0.36;
     static constexpr double BUMPINESS_WEIGHT = -0.18;
+    static constexpr double DRILLED_HOLE_BONUS = 1.0;   // for each covered hole the Drill removes
     static constexpr int ROTATIONS = 4;   // a piece repeats after 4 rotations
     static constexpr int CCW_ROTATIONS = 3;   // 3 clockwise turns = 1 counterclockwise turn
     static constexpr int MAX_LOWERING = 3;   // rows a rotated copy may fall to fit
