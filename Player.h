@@ -17,6 +17,8 @@ class Player {
     static constexpr int STATS_OFFSET_Y = 2;
     static constexpr int STATS_WIDTH = 7;         // digits reserved for each number
 
+    static constexpr int SOFT_DROP_ROWS = 2;
+
     Board board;
     PieceSequence& sequence;   // shared with the other player
     std::size_t nextIndex;     // index of the "Next" piece = how many pieces were received so far

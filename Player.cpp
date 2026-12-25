@@ -187,7 +187,7 @@ void Player::handleAction(Action action) {
             tryRotate(false);
             break;
         case Action::SOFT_DROP:
-            for (int step = 0; step < 2; ++step) {
+            for (int step = 0; step < SOFT_DROP_ROWS; ++step) {
                 if (!tryMove(Direction::DOWN)) {
                     break;
                 }
