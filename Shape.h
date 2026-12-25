@@ -4,8 +4,12 @@
 
 class Board;   // only used by reference here, so no #include is needed
 
-// Base class of every falling piece (the seven tetrominoes and, the special blocks).
-// A piece is a list of points; Only rotating function differs between pieces.
+// What the player does with a piece after onLanding(): lock it into the board, call
+// onLanding() again next cycle, or just remove it.
+enum class LandResult { LOCK, KEEP_GOING, GONE };
+
+// Base class of every falling piece (the seven tetrominoes and the special blocks).
+// A piece is a list of points; rotating and landing differ between pieces.
 class Shape {
 protected:
     std::vector<Point> points_vec;   // filled by the constructor of each derived class
@@ -24,12 +28,11 @@ public:
     // The caller owns the result and must delete it.
     virtual Shape* clone() const = 0;
 
-    //used for drill block
-    virtual bool drillsDown() const {
-        return false;
+    // The special behaviour when the piece cannot fall any further. It may change the
+    // board and move the piece; the player redraws. A normal tetromino just gets locked.
+    virtual LandResult onLanding(Board& /*board*/) {
+        return LandResult::LOCK;
     }
-    //used for laser block
-    virtual void activateLaser(Board&  /*board*/) {}
 
     const Point& getPoint(int i) const {
         return points_vec[i];

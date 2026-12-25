@@ -1,5 +1,5 @@
 #include "ComputerPlayer.h"
-#include <vector>
+#include <cstdlib>
 
 ComputerPlayer::ComputerPlayer(int boardX, int boardY, PieceSequence& seq)
     : Player(boardX, boardY, seq) {}
@@ -13,35 +13,49 @@ void ComputerPlayer::think() {
     }
 
     if (plannedPiece != getPieceCount()) {   // a new piece appeared: plan for it
+        bool mistake = mistakeEvery() > 0 && std::rand() % mistakeEvery() == 0;
+        randomPlacement = mistake || (isSpecialPiece() && placesSpecialsRandomly());
         planPlacement();
         plannedPiece = getPieceCount();
     }
 
     if (rotationsLeft > 0) {
-        if (rotateOnce()) {   // if it did not turn (no room yet), try again next tick
-            --rotationsLeft;
+        if (!rotateOnce() && !canTurnSoon()) {   // blocked for good: choose again from here
+            planPlacement();
         }
         return;
     }
 
-    // In its column the piece just waits: only gravity drops it, never the computer.
     int x = leftmostX(getShape());
-    if (x > targetX) {
-        handleAction(Action::LEFT);
-    } else if (x < targetX) {
-        handleAction(Action::RIGHT);
-    }
+    if (x != targetX) {
+        handleAction(x > targetX ? Action::LEFT : Action::RIGHT);
+        if (leftmostX(getShape()) == x) {   // blocked: choose again from here
+            planPlacement();
+        }
+    } else if (hardDropEvery() > 0 && getPieceCount() % hardDropEvery() == 0) {
+        handleAction(Action::HARD_DROP);   // in its column: only every Nth piece falls at once
+    }   // otherwise it waits and gravity does the dropping
 }
 
-// Tries every rotation and every column the piece can reach, and remembers the best one.
+// Tries every rotation and every column the piece can reach, and remembers the best one
+// (or a random one when randomPlacement is set).
 void ComputerPlayer::planPlacement() {
     bool found = false;
+    bool clockwiseBlocked = false;
     double bestScore = 0;
+    int candidates = 0;   // placements seen so far (for the random choice)
 
     for (int rotations = 0; rotations < ROTATIONS; ++rotations) {
+        if (repeatsEarlierRotation(rotations)) {   // nothing new to try, and it cannot be sent
+            continue;
+        }
+        if (clockwiseBlocked && rotations != CCW_ROTATIONS) {   // only the other way is left
+            continue;
+        }
         Shape* probe = makeRotatedCopy(rotations);
-        if (!getBoard().canPlace(*probe)) {   // the rotated piece does not even fit here
+        if (!getBoard().canPlace(*probe)) {   // it cannot turn this far
             delete probe;
+            clockwiseBlocked = true;
             continue;
         }
         int baseX = leftmostX(*probe);
@@ -62,8 +76,16 @@ void ComputerPlayer::planPlacement() {
         delete probe;
 
         for (int shift = -leftSteps; shift <= rightSteps; ++shift) {
-            double score = scorePlacement(rotations, shift);
-            if (!found || score > bestScore) {
+            ++candidates;
+            double score = 0;
+            bool take;
+            if (randomPlacement) {   // each placement ends up chosen with the same chance
+                take = std::rand() % candidates == 0;
+            } else {
+                score = scorePlacement(rotations, shift);
+                take = !found || score > bestScore;
+            }
+            if (take) {
                 found = true;
                 bestScore = score;
                 rotationsLeft = rotations;
@@ -78,21 +100,44 @@ void ComputerPlayer::planPlacement() {
     }
 }
 
-bool ComputerPlayer::rotateOnce() {
-    const Shape& piece = getShape();
-    std::vector<Point> before;
-    for (int i = 0; i < piece.getSize(); ++i) {
-        before.push_back(piece.getPoint(i));
+bool ComputerPlayer::repeatsEarlierRotation(int rotations) const {
+    Shape* turned = makeRotatedCopy(rotations);
+    bool repeats = false;
+    for (int earlier = 0; earlier < rotations && !repeats; ++earlier) {
+        Shape* other = makeRotatedCopy(earlier);
+        repeats = sameCells(*turned, *other);
+        delete other;
     }
+    delete turned;
+    return repeats;
+}
 
-    handleAction(Action::ROTATE_CW);
-
-    for (int i = 0; i < piece.getSize(); ++i) {
-        if (piece.getPoint(i).getX() != before[i].getX() || piece.getPoint(i).getY() != before[i].getY()) {
-            return true;
+bool ComputerPlayer::sameCells(const Shape& a, const Shape& b) {
+    for (int i = 0; i < a.getSize(); ++i) {
+        if (a.getPoint(i).getX() != b.getPoint(i).getX() || a.getPoint(i).getY() != b.getPoint(i).getY()) {
+            return false;
         }
     }
-    return false;
+    return true;
+}
+
+bool ComputerPlayer::rotateOnce() {
+    bool counterclockwise = rotationsLeft == CCW_ROTATIONS;
+    Shape* before = getShape().clone();
+    handleAction(counterclockwise ? Action::ROTATE_CCW : Action::ROTATE_CW);
+    bool turned = !sameCells(*before, getShape());
+    delete before;
+    if (turned) {
+        rotationsLeft = counterclockwise ? 0 : rotationsLeft - 1;
+    }
+    return turned;
+}
+
+bool ComputerPlayer::canTurnSoon() const {
+    Shape* turned = makeRotatedCopy(rotationsLeft == CCW_ROTATIONS ? CCW_ROTATIONS : 1);
+    bool fits = getBoard().canPlace(*turned);
+    delete turned;
+    return fits;
 }
 
 Shape* ComputerPlayer::makeRotatedCopy(int rotations) const {
@@ -100,13 +145,27 @@ Shape* ComputerPlayer::makeRotatedCopy(int rotations) const {
     for (int i = 0; i < rotations; ++i) {
         copy->rotate(true);
     }
-    for (int i = 0; i < MAX_LOWERING && !getBoard().canPlace(*copy); ++i) {
+    Shape* falling = getShape().clone();   // the piece as it is now: can it really get that low?
+    for (int i = 0; i < MAX_LOWERING && !getBoard().canPlace(*copy)
+                    && getBoard().canPlace(*falling, Direction::DOWN); ++i) {
+        falling->move(Direction::DOWN);
         copy->move(Direction::DOWN);
     }
+    delete falling;
     return copy;
 }
 
 double ComputerPlayer::scorePlacement(int rotations, int shift) const {
+    Board copy = getBoard();   // try it on a copy: the real board stays untouched
+    int lines = dropPiece(rotations, shift, copy);
+    double score = scoreBoard(copy, lines);
+    if (getPieceType() == PieceType::DRILL) {   // aim it at covered holes
+        score += DRILLED_HOLE_BONUS * (holes(getBoard()) - holes(copy));
+    }
+    return score;
+}
+
+int ComputerPlayer::dropPiece(int rotations, int shift, Board& target) const {
     Shape* piece = makeRotatedCopy(rotations);
     for (int i = 0; i < shift; ++i) {
         piece->move(Direction::RIGHT);
@@ -114,26 +173,31 @@ double ComputerPlayer::scorePlacement(int rotations, int shift) const {
     for (int i = 0; i > shift; --i) {
         piece->move(Direction::LEFT);
     }
-    while (getBoard().canPlace(*piece, Direction::DOWN)) {
+    while (target.canPlace(*piece, Direction::DOWN)) {
         piece->move(Direction::DOWN);
     }
 
-    Board copy = getBoard();   // try it on a copy: the real board stays untouched
-    if (piece->drillsDown()) {
-        // a Drill removes every block below it, down to the floor
-        Point below = piece->getPoint(0);
-        below.move(Direction::DOWN);
-        while (copy.clearCell(below)) {
-            below.move(Direction::DOWN);
-        }
-    } else {
-        copy.lock(*piece);
-        piece->activateLaser(copy);   // does nothing unless the piece is a Laser
+    // the same landing the real game runs
+    LandResult result = piece->onLanding(target);
+    while (result == LandResult::KEEP_GOING) {
+        result = piece->onLanding(target);
+    }
+    if (result == LandResult::LOCK) {
+        target.lock(*piece);
     }
     delete piece;
+    return target.clearFullLines();
+}
 
-    int lines = copy.clearFullLines();
-    return scoreBoard(copy, lines);
+Board ComputerPlayer::boardAfterMove() {
+    planPlacement();
+    Shape* turned = makeRotatedCopy(rotationsLeft);
+    int shift = targetX - leftmostX(*turned);
+    delete turned;
+
+    Board after = getBoard();
+    dropPiece(rotationsLeft, shift, after);
+    return after;
 }
 
 int ComputerPlayer::leftmostX(const Shape& shape) {

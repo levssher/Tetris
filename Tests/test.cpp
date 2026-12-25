@@ -4,6 +4,7 @@
 #include "TetrominoShape.h"
 #include "Drill.h"
 #include "Laser.h"
+#include "BestComputer.h"
 
 
 // Test Player::pointsForLines: 1 line -> 100, 2 -> 300, 3 -> 500, 4 -> 800.
@@ -38,7 +39,7 @@ TEST(LineClear, FullRowIsRemovedAndBlocksAboveDrop) {
     board.lock(s1);
     board.lock(s2);
     board.lock(s3);
-    //Creates a greed with bottom line full and on row 18, 2 points in cols 8 and 9
+    //Creates a grid with bottom line full and on row 18, 2 points in cols 8 and 9
 
     EXPECT_EQ(board.clearFullLines(), 1);
 
@@ -74,14 +75,11 @@ TEST(SpecialBlocks, DrillTest) {
         drill.move(Direction::DOWN);
     }
     EXPECT_EQ(drill.getPoint(0).getY(), 16);   // it stopped on top of column 3
-    EXPECT_TRUE(drill.drillsDown());
 
     //every step removes the block below it and moves into its place
     for (int row = 17; row < Board::ROWS; ++row) {
-        Point below = drill.getPoint(0);
-        below.move(Direction::DOWN);
-        EXPECT_TRUE(board.clearCell(below));
-        drill.move(Direction::DOWN);
+        EXPECT_EQ(drill.onLanding(board), LandResult::KEEP_GOING);
+        EXPECT_EQ(drill.getPoint(0).getY(), row);
         EXPECT_FALSE(board.isBlocked(Point(3, row)));
     }
 
@@ -93,9 +91,7 @@ TEST(SpecialBlocks, DrillTest) {
     }
 
     //the drill is on the floor, nothing below it: it disappears and nothing was locked
-    Point below = drill.getPoint(0);
-    below.move(Direction::DOWN);
-    EXPECT_FALSE(board.clearCell(below));
+    EXPECT_EQ(drill.onLanding(board), LandResult::GONE);
 }
 
 // A Laser fills the whole row it lands on, so that row is cleared like a full row:
@@ -110,8 +106,8 @@ TEST(SpecialBlocks, LaserTest) {
         laser.move(Direction::DOWN);
     }
     EXPECT_EQ(laser.getPoint(0).getY(), 19);
+    EXPECT_EQ(laser.onLanding(board), LandResult::LOCK);
     board.lock(laser);
-    laser.activateLaser(board);
 
     //the laser filled all of row 19
     for (int col = 0; col < Board::COLS; ++col) {
@@ -120,4 +116,35 @@ TEST(SpecialBlocks, LaserTest) {
 
     EXPECT_EQ(board.clearFullLines(), 1);
 
+}
+
+// The computer gets an O and must drop it in the right corner, where it clears the bottom row.
+TEST(ComputerMove, OPieceClearsTheRowInTheRightCorner) {
+    Board board(0, 0);
+    board.lock(TetrominoShape(PieceType::I, 0, 19));
+    board.lock(TetrominoShape(PieceType::I, 4, 19));
+    //Creates a grid with row 19 blocked in cols 0-7
+
+    PieceSequence sequence({PieceType::O});
+    BestComputer computer(0, 0, sequence);
+    computer.setBoard(board);
+    Board after = computer.boardAfterMove();
+
+    //row 19 was cleared, only the upper half of the O is left in cols 8 and 9
+    for (int col = 0; col < Board::COLS; ++col) {
+        EXPECT_EQ(after.isFilled(19, col), col >= 8);
+        EXPECT_FALSE(after.isFilled(18, col));
+    }
+}
+
+// A hole is an empty cell with a block above it. Drilling a column removes its hole.
+TEST(ComputerMove, HolesAreCountedAndDrilledAway) {
+    Board board(0, 0);
+    board.lock(TetrominoShape(PieceType::I, 0, 18));
+    //Creates a grid with row 18 blocked in cols 0-3, so row 19 has 4 holes
+    EXPECT_EQ(ComputerPlayer::holes(board), 4);
+
+    Drill drill(3, 17);
+    drill.onLanding(board);
+    EXPECT_EQ(ComputerPlayer::holes(board), 3);
 }

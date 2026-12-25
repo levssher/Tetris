@@ -19,9 +19,8 @@ class Player {
 
     Board board;
     PieceSequence& sequence;   // shared with the other player
-    std::size_t nextIndex;     // this player's own position in the sequence
+    std::size_t nextIndex;     // index of the "Next" piece = how many pieces were received so far
     Shape* shape;              // the falling piece, owned by this player
-    int piecesSpawned = 1;     // how many pieces this player has received so far
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 5x3 "Next" box interior on screen
@@ -33,13 +32,12 @@ class Player {
     int outgoingGarbage = 0;
     bool alive = true;
     bool lockedThisTick = false;
-    bool drilling = false;   // a Drill is working its way down: no more input for it
+    bool busy = false;   // the landed piece is still working (a Drill): no more input for it
 
     bool tryMove(Direction dir);
     bool tryRotate(bool clockwise);
     void lockPiece();
-    void landPiece();    // the piece cannot fall further: lock it, or start drilling
-    void drillStep();    // the active Drill goes down one row
+    void landPiece();    // the piece cannot fall further: let it act, then lock or remove it
     void spawnShape();
     void drawNextPreview();
     void drawStats() const;
@@ -61,6 +59,9 @@ public:
     virtual void handleKey(char key) = 0;   // a key was pressed on the keyboard
     virtual void think() = 0;               // once per tick: the chance to send an action
 
+    void setBoard(const Board& newBoard) {   // start from a prepared board (used by the tests)
+        board = newBoard;
+    }
     void draw();
     void beginTick();
     void stepGravity();
@@ -87,6 +88,12 @@ protected:
         return *shape;
     }
     int getPieceCount() const {        // goes up by one with every new piece
-        return piecesSpawned;
+        return static_cast<int>(nextIndex);
+    }
+    PieceType getPieceType() const {   // the kind of the falling piece
+        return sequence.at(nextIndex - 1);
+    }
+    bool isSpecialPiece() const {      // the falling piece is a Drill or a Laser
+        return getPieceType() == PieceType::DRILL || getPieceType() == PieceType::LASER;
     }
 };

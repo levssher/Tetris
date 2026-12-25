@@ -27,6 +27,10 @@ class PieceSequence {
     }
 
 public:
+    PieceSequence() = default;
+    // Starts with these pieces; random ones follow when they run out.
+    explicit PieceSequence(const std::vector<PieceType>& firstPieces) : pieces(firstPieces) {}
+
     // Returns the piece at position i. If nobody has reached i yet, random pieces are
     // generated up to i and remembered, so the next player to ask gets the same one.
     PieceType at(std::size_t i) {

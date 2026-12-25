@@ -152,9 +152,13 @@
   <ClInclude Include="Screen.h" />
   <ClInclude Include="Shape.h" />
   <ClInclude Include="TetrominoShape.h" />
+  <ClInclude Include="BestComputer.h" />
   <ClInclude Include="ComputerPlayer.h" />
+  <ClInclude Include="GoodComputer.h" />
+  <ClInclude Include="NoviceComputer.h" />
   <ClInclude Include="Drill.h" />
   <ClInclude Include="HumanPlayer.h" />
+  <ClInclude Include="Keyboard.h" />
   <ClInclude Include="Laser.h" />
   <ClInclude Include="PieceType.h" />
  </ItemGroup>

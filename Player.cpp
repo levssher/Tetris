@@ -75,7 +75,6 @@ void Player::drawStats() const {
 // add the points, repaint if rows moved, then bring in the next piece.
 void Player::lockPiece() {
     board.lock(*shape);
-    shape->activateLaser(board);
     int cleared = board.clearFullLines();
     if (cleared > 0) {
         linesCleared += cleared;
@@ -87,28 +86,24 @@ void Player::lockPiece() {
     spawnShape();
 }
 
-// A piece that rests on something locks. A Drill never locks: it starts drilling, and
-// drillStep() makes it disappear once there is nothing left below it (on the floor too).
+// The piece decides what its landing means (see Shape::onLanding). Called again every cycle
+// while it answers KEEP_GOING.
 void Player::landPiece() {
-    if (shape->drillsDown()) {
-        drilling = true;
-        return;
-    }
-    lockPiece();
-}
-
-// The drill removes the block under it and takes its place. Reaching the floor ends it.
-void Player::drillStep() {
-    Point below = shape->getPoint(0);
-    below.move(Direction::DOWN);
     shape->erase();
-    if (!board.clearCell(below)) {
-        drilling = false;
-        spawnShape();
-        return;
+    LandResult result = shape->onLanding(board);
+    if (result != LandResult::GONE) {
+        shape->draw();
     }
-    shape->move(Direction::DOWN);
-    shape->draw();
+
+    if (result == LandResult::LOCK) {
+        busy = false;
+        lockPiece();
+    } else if (result == LandResult::KEEP_GOING) {
+        busy = true;
+    } else {
+        busy = false;
+        spawnShape();
+    }
 }
 
 int Player::takeOutgoingGarbage() {
@@ -122,32 +117,13 @@ void Player::receiveGarbage(int count) {
         return;
     }
 
-    bool survived = board.addGarbageLines(count);
-    if (!survived) {
-        alive = false;
-        board.draw();
-        return;
-    }
-
-    // If rising blocks now overlap the falling piece, lift it just enough to clear them.
-    int lifted = 0;
-    while (!board.canPlace(*shape) && lifted < count) {
-        bool atTop = false;
-        for (int i = 0; i < shape->getSize(); ++i) {
-            if (shape->getPoint(i).getY() <= spawnY) {
-                atTop = true;
-                break;
-            }
+    // One line at a time: a piece hit by the rising blocks goes up with them, never under them.
+    for (int i = 0; i < count && alive; ++i) {
+        alive = board.addGarbageLines(1);
+        if (alive && !board.canPlace(*shape)) {
+            shape->move(Direction::UP);
+            alive = board.canPlace(*shape);   // false if it was pushed out of the top
         }
-        if (atTop) {
-            break;
-        }
-        shape->move(Direction::UP);
-        ++lifted;
-    }
-
-    if (!board.canPlace(*shape)) {
-        alive = false;
     }
 
     board.draw();
@@ -156,9 +132,7 @@ void Player::receiveGarbage(int count) {
     }
 }
 
-// The piece being held is sequence[nextIndex - 1], so the preview is sequence[nextIndex].
-// at() creates that piece if this player is the first to need it, which keeps the shared
-// sequence exactly one piece ahead of the fastest player.
+// The falling piece is sequence[nextIndex - 1], so the preview is sequence[nextIndex].
 void Player::drawNextPreview() {
     for (int row = 0; row < PREVIEW_HEIGHT; ++row) {
         gotoxy(previewX, previewY + row);
@@ -195,7 +169,7 @@ void Player::beginTick() {
 }
 
 void Player::handleAction(Action action) {
-    if (!alive || lockedThisTick || drilling) {   // a drilling Drill cannot be steered
+    if (!alive || lockedThisTick || busy) {   // a drilling Drill cannot be steered
         return;
     }
 
@@ -226,6 +200,7 @@ void Player::handleAction(Action action) {
             }
             shape->draw();
             score += HARD_DROP_POINTS;
+            drawStats();
             lockedThisTick = true;
             landPiece();
             break;
@@ -239,9 +214,7 @@ void Player::stepGravity() {
         return;
     }
 
-    if (drilling) {
-        drillStep();
-    } else if (!tryMove(Direction::DOWN)) {
+    if (busy || !tryMove(Direction::DOWN)) {
         landPiece();
     }
 }
@@ -257,7 +230,7 @@ bool Player::tryMove(Direction dir) {
 }
 
 bool Player::tryRotate(bool clockwise) {
-    // Same idea: rotating the other way undoes a rotation exactly.
+    // Rotating the other way undoes a rotation exactly, so no copy is needed.
     shape->rotate(clockwise);
     if (board.canPlace(*shape)) {
         shape->rotate(!clockwise);
@@ -273,7 +246,6 @@ bool Player::tryRotate(bool clockwise) {
 void Player::spawnShape() {
     delete shape;
     shape = createShape(sequence.at(nextIndex++), spawnX, spawnY);
-    ++piecesSpawned;
     if (!board.canPlace(*shape)) {
         alive = false;
     } else {

@@ -1,4 +1,5 @@
 #include "Drill.h"
+#include "Board.h"
 
 Drill::Drill(int x, int y) : Shape(SYMBOL) {
     points_vec.push_back(Point(x, y, Color::Red));
@@ -8,8 +9,15 @@ Drill::Drill(int x, int y) : Shape(SYMBOL) {
 void Drill::rotate(bool /*clockwise*/) {
 }
 
-bool Drill::drillsDown() const {
-    return true;
+// Removes the block below and takes its place. With nothing below (floor too) it is done.
+LandResult Drill::onLanding(Board& board) {
+    Point below = points_vec[0];
+    below.move(Direction::DOWN);
+    if (!board.clearCell(below)) {
+        return LandResult::GONE;
+    }
+    move(Direction::DOWN);
+    return LandResult::KEEP_GOING;
 }
 
 Shape* Drill::clone() const {
