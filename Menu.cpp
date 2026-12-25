@@ -6,34 +6,72 @@ using std::cout;
 
 void Menu::showMainMenu() const {
     clearScreen();
-    gotoxy(25, 6);
+    gotoxy(25, 5);
     cout << "TETRIS BATTLE";
-    gotoxy(20, 8);
-    cout << "(1) Start a new game";
-    // (2) only if a game exists
+    gotoxy(15, 8);
+    cout << "(1) Start a new game: Human vs Human";
+    gotoxy(15, 9);
+    cout << "(2) Start a new game: Human vs Computer";
+    gotoxy(15, 10);
+    cout << "(3) Start a new game: Computer vs Computer";
+    // (4) only if a paused game exists
     if (game != nullptr) {
-        gotoxy(20, 10);
-        cout << "(2) Continue a paused game";
+        gotoxy(15, 11);
+        cout << "(4) Continue a paused game";
     }
-    gotoxy(20, 12);
-    cout << "(3) Toggle Color Mode (Colors: " << (Colors::isEnabled() ? "ON" : "OFF") << ")";
-    gotoxy(20, 14);
+    gotoxy(15, 12);
+    cout << "(5) Toggle Color Mode (Colors: " << (Colors::isEnabled() ? "ON" : "OFF") << ")";
+    gotoxy(15, 14);
     cout << "(8) Present instructions and keys";
-    gotoxy(20, 16);
+    gotoxy(15, 15);
     cout << "(9) EXIT";
-    gotoxy(20, 19);
+    gotoxy(15, 18);
     cout << "Choose an option: ";
     cout << std::flush;
 }
 
+bool Menu::askLevel(const char* who, Game::PlayerKind& level) const {
+    clearScreen();
+    gotoxy(22, 7);
+    cout << "Choose the level of " << who << ":";
+    gotoxy(22, 9);
+    cout << "(1) BEST";
+    gotoxy(22, 10);
+    cout << "(2) GOOD";
+    gotoxy(22, 11);
+    cout << "(3) NOVICE";
+    gotoxy(22, 13);
+    cout << "ESC - back to the menu";
+    cout << std::flush;
+
+    while (true) {
+        int raw = get_single_char();
+        if (raw == -1 || raw == ESC_KEY) {
+            return false;
+        }
+        if (raw == '1') {
+            level = Game::PlayerKind::Best;
+            return true;
+        }
+        if (raw == '2') {
+            level = Game::PlayerKind::Good;
+            return true;
+        }
+        if (raw == '3') {
+            level = Game::PlayerKind::Novice;
+            return true;
+        }
+    }
+}
+
 // Deletes any unfinished game and starts a fresh one.
-void Menu::startNewGame() {
+void Menu::startNewGame(Game::PlayerKind left, Game::PlayerKind right) {
     delete game;
-    game = new Game;
+    game = new Game(left, right);
     playCurrentGame();
 }
 
-// Does nothing when there is no paused game (option 2 is not even shown then).
+// Does nothing when there is no paused game (option 4 is not even shown then).
 void Menu::continueGame() {
     if (game != nullptr) {
         playCurrentGame();
@@ -114,6 +152,10 @@ void Menu::showInstructions() const {
     cout << "Garbage sent: 2 lines = 1, 3 lines = 2, 4 lines = 4";
     gotoxy(5, 16);
     cout << "The first player to top out loses. ESC pauses the game.";
+    gotoxy(5, 17);
+    cout << "Computer levels: BEST, GOOD and NOVICE (from the strongest to the weakest).";
+    gotoxy(5, 18);
+    cout << "Against the computer you play on the left with Player 1 keys.";
 
     gotoxy(22, 20);
     cout << "Press any key to return to the menu";
@@ -132,12 +174,27 @@ void Menu::run() {
         char key = static_cast<char>(raw);
         switch (key) {
             case '1':
-                startNewGame();
+                startNewGame(Game::PlayerKind::Human, Game::PlayerKind::Human);
                 break;
-            case '2':
+            case '2': {
+                Game::PlayerKind level;
+                if (askLevel("the computer", level)) {
+                    startNewGame(Game::PlayerKind::Human, level);
+                }
+                break;
+            }
+            case '3': {
+                Game::PlayerKind left;
+                Game::PlayerKind right;
+                if (askLevel("the left computer", left) && askLevel("the right computer", right)) {
+                    startNewGame(left, right);
+                }
+                break;
+            }
+            case '4':
                 continueGame();
                 break;
-            case '3':
+            case '5':
                 Colors::toggle();
                 break;
             case '8':

@@ -1,10 +1,27 @@
 #include "Game.h"
 #include "Console.h"
-#include "HumanPlayer.h"
+#include "BestComputer.h"
+#include "GoodComputer.h"
+#include "NoviceComputer.h"
 
-Game::Game()
-    : player1(new HumanPlayer(P1_BOARD_X, BOARD_Y, sequence, HumanPlayer::KeyLayout::P1)),
-      player2(new HumanPlayer(P2_BOARD_X, BOARD_Y, sequence, HumanPlayer::KeyLayout::P2)) {}
+Game::Game(PlayerKind left, PlayerKind right)
+    : player1(makePlayer(left, P1_BOARD_X, HumanPlayer::KeyLayout::P1, sequence)),
+      player2(makePlayer(right, P2_BOARD_X, HumanPlayer::KeyLayout::P2, sequence)) {}
+
+Player* Game::makePlayer(PlayerKind kind, int boardX, HumanPlayer::KeyLayout layout,
+                         PieceSequence& seq) {
+    switch (kind) {
+        case PlayerKind::Best:
+            return new BestComputer(boardX, BOARD_Y, seq);
+        case PlayerKind::Good:
+            return new GoodComputer(boardX, BOARD_Y, seq);
+        case PlayerKind::Novice:
+            return new NoviceComputer(boardX, BOARD_Y, seq);
+        case PlayerKind::Human:
+            break;
+    }
+    return new HumanPlayer(boardX, BOARD_Y, seq, layout);
+}
 
 Game::~Game() {
     delete player1;
