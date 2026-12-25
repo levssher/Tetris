@@ -265,7 +265,9 @@ bool Player::tryRotate(bool clockwise) {
 
 void Player::spawnShape() {
     delete shape;
-    shape = createShape(sequence.at(nextIndex++), spawnX, spawnY);
+    PieceType type = sequence.at(nextIndex++);
+    special = (type == PieceType::DRILL || type == PieceType::LASER);
+    shape = createShape(type, spawnX, spawnY);
     ++piecesSpawned;
     if (!board.canPlace(*shape)) {
         alive = false;

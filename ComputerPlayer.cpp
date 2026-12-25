@@ -1,8 +1,9 @@
 #include "ComputerPlayer.h"
+#include <cstdlib>
 #include <vector>
 
-ComputerPlayer::ComputerPlayer(int boardX, int boardY, PieceSequence& seq, int hardDropEvery)
-    : Player(boardX, boardY, seq), hardDropEvery(hardDropEvery) {}
+ComputerPlayer::ComputerPlayer(int boardX, int boardY, PieceSequence& seq)
+    : Player(boardX, boardY, seq) {}
 
 void ComputerPlayer::handleKey(char /*key*/) {
 }
@@ -13,7 +14,9 @@ void ComputerPlayer::think() {
     }
 
     if (plannedPiece != getPieceCount()) {   // a new piece appeared: plan for it
-        planPlacement();
+        bool mistake = mistakeEvery() > 0 && std::rand() % mistakeEvery() == 0;
+        bool random = mistake || (isSpecialPiece() && placesSpecialsRandomly());
+        planPlacement(random);
         plannedPiece = getPieceCount();
     }
 
@@ -29,15 +32,17 @@ void ComputerPlayer::think() {
         handleAction(Action::LEFT);
     } else if (x < targetX) {
         handleAction(Action::RIGHT);
-    } else if (hardDropEvery > 0 && getPieceCount() % hardDropEvery == 0) {
+    } else if (hardDropEvery() > 0 && getPieceCount() % hardDropEvery() == 0) {
         handleAction(Action::HARD_DROP);   // in its column: only every Nth piece falls at once
     }   // otherwise it waits and gravity does the dropping
 }
 
-// Tries every rotation and every column the piece can reach, and remembers the best one.
-void ComputerPlayer::planPlacement() {
+// Tries every rotation and every column the piece can reach, and remembers the best one
+// (or a random one when randomChoice is set).
+void ComputerPlayer::planPlacement(bool randomChoice) {
     bool found = false;
     double bestScore = 0;
+    int candidates = 0;   // placements seen so far (for the random choice)
 
     for (int rotations = 0; rotations < ROTATIONS; ++rotations) {
         Shape* probe = makeRotatedCopy(rotations);
@@ -63,8 +68,16 @@ void ComputerPlayer::planPlacement() {
         delete probe;
 
         for (int shift = -leftSteps; shift <= rightSteps; ++shift) {
-            double score = scorePlacement(rotations, shift);
-            if (!found || score > bestScore) {
+            ++candidates;
+            double score = 0;
+            bool take;
+            if (randomChoice) {   // each placement ends up chosen with the same chance
+                take = std::rand() % candidates == 0;
+            } else {
+                score = scorePlacement(rotations, shift);
+                take = !found || score > bestScore;
+            }
+            if (take) {
                 found = true;
                 bestScore = score;
                 rotationsLeft = rotations;

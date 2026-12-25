@@ -22,6 +22,7 @@ class Player {
     std::size_t nextIndex;     // this player's own position in the sequence
     Shape* shape;              // the falling piece, owned by this player
     int piecesSpawned = 1;     // how many pieces this player has received so far
+    bool special = false;      // the falling piece is a Drill or a Laser
     int spawnX;
     int spawnY;
     int previewX;   // top-left of the 5x3 "Next" box interior on screen
@@ -87,5 +88,8 @@ protected:
     }
     int getPieceCount() const {        // goes up by one with every new piece
         return piecesSpawned;
+    }
+    bool isSpecialPiece() const {      // the falling piece is a Drill or a Laser
+        return special;
     }
 };

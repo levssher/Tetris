@@ -6,7 +6,8 @@ What we added
     BEST    every 10th piece
     GOOD    every 20th piece
     NOVICE  never
-  The level only sets one number (hardDropEvery) in the constructor; think() is the same for all.
+  ComputerPlayer is abstract. Each level (BestComputer, GoodComputer, NoviceComputer) overrides
+  one function, hardDropEvery(); think() is the same for all.
 
 Why
   The computer sends one action per game tick, just like a human presses one key, and it

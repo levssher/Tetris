@@ -2,7 +2,8 @@
 #include "Player.h"
 
 // A player run by the program: it plans each piece, then sends one action per tick (like a key).
-// Only once in a while it hard drops (see hardDropEvery), otherwise gravity does the dropping.
+// Abstract: each level (BestComputer, GoodComputer, NoviceComputer) says how often it hard
+// drops and how often it makes a random placement. Otherwise gravity does the dropping.
 class ComputerPlayer : public Player {
     // Weights of the four board measures: height, holes and bumpiness are bad, cleared lines good.
     static constexpr double HEIGHT_WEIGHT = -0.51;
@@ -15,9 +16,9 @@ class ComputerPlayer : public Player {
     int plannedPiece = 0;   // getPieceCount() of the piece the current plan is for
     int rotationsLeft = 0;  // rotations still to send for the current piece
     int targetX = 0;        // screen column the left side of the piece should reach
-    int hardDropEvery;      // hard drop every Nth piece; 0 = never
 
-    void planPlacement();
+    // randomChoice: pick any reachable rotation and column instead of the best one.
+    void planPlacement(bool randomChoice);
     // Score of the board after dropping the piece rotated `rotations` times and moved `shift`
     // columns (negative = left).
     double scorePlacement(int rotations, int shift) const;
@@ -32,13 +33,18 @@ class ComputerPlayer : public Player {
     static int bumpiness(const Board& board);
     static double scoreBoard(const Board& board, int linesCleared);
 
-public:
-    // How often each level hard drops. If it always did, it would play too well (see bonus.txt).
-    static constexpr int BEST_HARD_DROP_EVERY = 10;
-    static constexpr int GOOD_HARD_DROP_EVERY = 20;
-    static constexpr int NOVICE_HARD_DROP_EVERY = 0;
+protected:
+    // Hard drop every Nth piece; 0 = never. Always dropping would play too well (see bonus.txt).
+    virtual int hardDropEvery() const = 0;
+    // A random placement instead of the best one, about once in N pieces; 0 = never.
+    virtual int mistakeEvery() const = 0;
+    // True if Drill and Laser are always placed randomly (they are not used strategically).
+    virtual bool placesSpecialsRandomly() const {
+        return false;
+    }
 
-    ComputerPlayer(int boardX, int boardY, PieceSequence& seq, int hardDropEvery);
+public:
+    ComputerPlayer(int boardX, int boardY, PieceSequence& seq);
 
     void handleKey(char key) override;   // the keyboard means nothing to a computer
     void think() override;               // called every tick; sends the next action
