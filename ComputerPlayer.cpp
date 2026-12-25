@@ -45,6 +45,9 @@ void ComputerPlayer::planPlacement(bool randomChoice) {
     int candidates = 0;   // placements seen so far (for the random choice)
 
     for (int rotations = 0; rotations < ROTATIONS; ++rotations) {
+        if (repeatsEarlierRotation(rotations)) {   // nothing new to try, and it cannot be sent
+            continue;
+        }
         Shape* probe = makeRotatedCopy(rotations);
         if (!getBoard().canPlace(*probe)) {   // the rotated piece does not even fit here
             delete probe;
@@ -90,6 +93,27 @@ void ComputerPlayer::planPlacement(bool randomChoice) {
         rotationsLeft = 0;
         targetX = leftmostX(getShape());
     }
+}
+
+bool ComputerPlayer::repeatsEarlierRotation(int rotations) const {
+    Shape* turned = makeRotatedCopy(rotations);
+    bool repeats = false;
+    for (int earlier = 0; earlier < rotations && !repeats; ++earlier) {
+        Shape* other = makeRotatedCopy(earlier);
+        repeats = sameCells(*turned, *other);
+        delete other;
+    }
+    delete turned;
+    return repeats;
+}
+
+bool ComputerPlayer::sameCells(const Shape& a, const Shape& b) {
+    for (int i = 0; i < a.getSize(); ++i) {
+        if (a.getPoint(i).getX() != b.getPoint(i).getX() || a.getPoint(i).getY() != b.getPoint(i).getY()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool ComputerPlayer::rotateOnce() {

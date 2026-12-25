@@ -25,6 +25,10 @@ class ComputerPlayer : public Player {
     // A rotated copy of the falling piece, lowered until it fits (near the top a turn can stick
     // out of the board). The caller deletes it.
     Shape* makeRotatedCopy(int rotations) const;
+    // True if turning the piece `rotations` times gives the same piece as some smaller number of
+    // turns (a square or the O looks the same after every turn).
+    bool repeatsEarlierRotation(int rotations) const;
+    static bool sameCells(const Shape& a, const Shape& b);
     bool rotateOnce();   // sends a rotation; true if the piece really turned
     static int leftmostX(const Shape& shape);
     static int columnHeight(const Board& board, int col);
